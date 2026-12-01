@@ -1,10 +1,11 @@
-<!-- Composer shell: keeps draft and publish state. Vditor mounts only while
-the composer is visible; its component owns editor teardown. -->
+<!-- The composer owns the Markdown draft across asynchronous editor startup. -->
 <template>
   <div :class="containerClass">
 
     <div ref="editorBoxRef" class="editor-box">
-      <VditorEditor ref="vditorEditor" v-model="MessageContent" :theme="contentTheme" @ready="onEditorReady" />
+      <div class="editor-panel" @focusin="scrollEditorIntoViewForMobile" @click.capture="activateDraftMusic" @auxclick.capture="activateDraftMusic" @keydown.capture="activateDraftMusic">
+        <NoteEditor ref="noteEditor" v-model="MessageContent" :theme="contentTheme === 'dark' ? 'dark' : 'classic'" @ready="onEditorReady" />
+      </div>
       <div class="editor-toolbar">
         <div class="toolbar-left">
           <input
@@ -13,20 +14,21 @@ the composer is visible; its component owns editor teardown. -->
             type="file"
             multiple
             @change="addAttachment"
-            @cancel="clearEditorAttachmentInsertTarget"
+            @cancel="cancelAttachmentTarget('file')"
             class="hidden"
             placeholder="选择附件"
           />
           <AudioRecorder
+            :key="draftGeneration"
             @audio-uploaded="handleAudioUploaded"
             @upload-progress="handleAudioUploadProgress"
-            @prepare-insert="prepareEditorAttachmentInsert"
-            @insert-cancelled="clearEditorAttachmentInsertTarget"
+            @prepare-insert="prepareAttachmentTarget('audio')"
+            @insert-cancelled="cancelAttachmentTarget('audio')"
           />
-          <button type="button" class="tb-btn nw-action-btn nw-tooltip-anchor" data-tooltip="上传附件" aria-label="上传附件" @pointerdown="prepareEditorAttachmentInsert" @click="triggerFileInput"><UIcon name="i-heroicons-paper-clip" class="w-5 h-5" /></button>
+          <button type="button" class="tb-btn nw-action-btn nw-tooltip-anchor" data-tooltip="上传附件" aria-label="上传附件" @pointerdown="prepareAttachmentTarget('file')" @click="triggerFileInput"><UIcon name="i-heroicons-paper-clip" class="w-5 h-5" /></button>
           <button v-if="canUploadMusic" type="button" class="tb-btn nw-action-btn nw-tooltip-anchor" data-tooltip="上传音乐" aria-label="上传音乐" :disabled="isEditorLoading || isPublishing" @pointerdown="prepareMusicInsert" @mousedown.prevent @click="openMusicPicker"><UIcon name="i-mdi-music-note-plus" class="w-5 h-5" /></button>
           <!-- 新增图床上传按钮 -->
-          <button type="button" class="tb-btn nw-action-btn nw-tooltip-anchor" data-tooltip="上传图床" aria-label="上传图床" @pointerdown="prepareEditorAttachmentInsert" @click="openImageUploader"><UIcon name="i-mdi-cloud-upload-outline" class="w-5 h-5" /></button>
+          <button type="button" class="tb-btn nw-action-btn nw-tooltip-anchor" data-tooltip="上传图床" aria-label="上传图床" @pointerdown="prepareAttachmentTarget('image')" @click="openImageUploader"><UIcon name="i-mdi-cloud-upload-outline" class="w-5 h-5" /></button>
           <button type="button" class="tb-btn nw-action-btn state-toggle-btn full-image-btn nw-tooltip-anchor" :class="{ 'is-enabled': fullImageAttachments }" :data-tooltip="`全图显示：${fullImageAttachments ? '已开启' : '已关闭'}`" :aria-label="`全图显示：${fullImageAttachments ? '已开启' : '已关闭'}`" :aria-pressed="fullImageAttachments" @click="toggleFullImageAttachments">
             <UIcon :name="fullImageAttachments ? 'i-mdi-image-size-select-actual' : 'i-mdi-image-size-select-large'" class="w-5 h-5" />
           </button>
@@ -260,39 +262,31 @@ import { useMessage } from "~/composables/useMessage";
 import { useUserStore } from '~/store/user'
 import { useAdminCapabilities } from '~/composables/useAdminCapabilities'
 import { asyncFeature } from '~/utils/async-feature'
-const VditorEditor = asyncFeature(() => import('./VditorEditor.vue'), '编辑器')
+const NoteEditor = asyncFeature(() => import('./NoteEditor.vue'), '编辑器')
 const SearchMode = asyncFeature(() => import('./Searchmode.vue'), '搜索')
 import { useMessageStore } from '~/store/message'
 import { useNotifyStore } from '~/store/notify'
 import AudioRecorder from './AudioRecorderButton.vue'
 import CommonTagPicker from './CommonTagPicker.vue'
 const ImageHostingUploader = asyncFeature(() => import('~/components/widgets/ImageHostingUploader.vue'), '图床')
-import { createAudioMarkdown, resolveUploadedMediaUrl, uploadMediaFiles } from '~/utils/media-upload'
+import { uploadMediaFiles } from '~/utils/media-upload'
 import { encodeMarkdownExtraBlankLines } from '~/utils/markdown-blank-lines'
 import MusicTrackPicker from './MusicTrackPicker.vue'
 import type { MusicPickerTrack } from '~/utils/music-track-picker'
-import { createNoteMusicMarkdown } from '~/utils/note-music'
-import { captureMusicInsertSelection, restoreMusicInsertSelection, type MusicInsertSelection } from '~/utils/music-insert-selection'
+import { createNoteMusicMarkdown, NOTE_MUSIC_PLAYER_KEY, parseNoteMusicTrackID, type NoteMusicPlayer } from '~/utils/note-music'
 const props = defineProps<{ wide?: boolean }>()
 const containerClass = computed(() => (props.wide ? 'w-full max-w-none' : 'mx-auto w-full sm:max-w-4xl'))
 const isEditorLoading = ref(true)
-const onEditorReady = async () => {
-  isEditorLoading.value = false
-  await nextTick()
-  try {
-    const root = vditorEditor.value?.getRootElement?.() as HTMLElement | null
-    if (root) root.addEventListener('focusin', scrollEditorIntoViewForMobile)
-  } catch {}
-}
+const onEditorReady = () => { isEditorLoading.value = false }
 const showImageUploader = ref(false)
 const imageUploaderPosition = ref({ x: 400, y: 320 }) // 可根据实际调整
 const FULL_IMAGE_ATTACHMENTS_MARKER = '<!-- full-image-attachments -->'
-const FULL_IMAGE_ATTACHMENTS_MARKER_RE = /<!--\s*full-image-attachments\s*-->\s*/gi
+const FULL_IMAGE_ATTACHMENTS_MARKER_RE = /<!--\s*full-image-attachments\s*-->(?:\r?\n)?/gi
 const hasFullImageAttachmentsMarker = (content: string) => {
   FULL_IMAGE_ATTACHMENTS_MARKER_RE.lastIndex = 0
   return FULL_IMAGE_ATTACHMENTS_MARKER_RE.test(String(content || ''))
 }
-const stripFullImageAttachmentsMarker = (content: string) => String(content || '').replace(FULL_IMAGE_ATTACHMENTS_MARKER_RE, '').trimStart()
+const stripFullImageAttachmentsMarker = (content: string) => content.replace(FULL_IMAGE_ATTACHMENTS_MARKER_RE, '')
 const fullImageAttachments = ref(false)
 const toggleFullImageAttachments = () => {
   fullImageAttachments.value = !fullImageAttachments.value
@@ -303,12 +297,7 @@ const buildPublishContent = (content: string) => {
 }
 // 处理图床上传成功，插入编辑器
 const handleImageHostingSuccess = (markdown: string) => {
-  if (vditorEditor.value?.insertValue) {
-    vditorEditor.value.insertValue(markdown)
-    focusEditor()
-  } else {
-    clearEditorAttachmentInsertTarget()
-  }
+  insertAttachmentMarkdown(markdown, takeAttachmentTarget('image'))
   showImageUploader.value = false
 }
 const handlePositionUpdate = (newPosition: { x: number; y: number }) => {
@@ -422,23 +411,51 @@ const toggleTheme = () => {
   }
 }
 const fileInput = ref<HTMLInputElement | null>(null);
-const vditorEditor = ref<any>(null); // 需要支持 insertValue
-const getCommonTagEditor = (): HTMLElement | null => vditorEditor.value?.getEditableElement?.() || null
-const insertCommonTagText = (text: string) => vditorEditor.value?.replaceSelectionWithText?.(text)
+const noteEditor = ref<InstanceType<typeof NoteEditor> | null>(null)
+// The async component forwards its loading/error placeholder as the ref until ready.
+const readyEditor = computed(() => isEditorLoading.value || !noteEditor.value?.getValue ? null : noteEditor.value)
+const getCommonTagEditor = () => readyEditor.value?.getEditableElement() ?? null
+const insertCommonTagText = (text: string) => readyEditor.value?.replaceSelectionWithText(text)
 const editorBoxRef = ref<HTMLElement | null>(null)
 const showMusicPicker = ref(false)
 const musicPickerGeneration = ref(0)
-type MusicEditorApi = { getValue: () => string; insertValue: (markdown: string) => void }
-let musicInsertTarget: { editor: MusicEditorApi; selection: MusicInsertSelection; content: string } | null = null
+type InsertTarget = NonNullable<ReturnType<InstanceType<typeof NoteEditor>['captureInsertTarget']>>
+let musicInsertTarget: { anchor: InsertTarget; content: string } | null = null
+const playNoteMusic = inject<NoteMusicPlayer | null>(NOTE_MUSIC_PLAYER_KEY, null)
+const pendingMusic = new WeakSet<HTMLElement>()
+
+const activateDraftMusic = async (event: MouseEvent | KeyboardEvent) => {
+  if (event instanceof KeyboardEvent && (event.isComposing || !['Enter', ' '].includes(event.key))) return
+  const marker = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-note-music-href]') : null
+  if (!marker || !getCommonTagEditor()?.contains(marker)) return
+  const trackID = parseNoteMusicTrackID(marker.dataset.noteMusicHref || '')
+  if (!trackID) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (pendingMusic.has(marker)) return
+  pendingMusic.add(marker)
+  marker.setAttribute('aria-busy', 'true')
+  try {
+    if (!canUploadMusic.value || !playNoteMusic) throw new Error('没有音乐试听权限')
+    await playNoteMusic({ trackID, messageID: 0, draft: true })
+  } catch (error) {
+    toast.add({ title: '试听失败', description: error instanceof Error ? error.message : '请稍后重试', color: 'error' })
+  } finally {
+    pendingMusic.delete(marker)
+    marker.removeAttribute('aria-busy')
+  }
+}
 
 const prepareMusicInsert = () => {
   if (!canUploadMusic.value || isEditorLoading.value || isPublishing.value) return
-  const editor = vditorEditor.value
-  const selection = captureMusicInsertSelection(editorBoxRef.value)
-  musicInsertTarget = editor && selection ? { editor, selection, content: editor.getValue() } : null
+  const editor = readyEditor.value
+  const anchor = editor?.getEditableElement() ? editor.captureInsertTarget() : null
+  musicInsertTarget?.anchor.cancel()
+  musicInsertTarget = editor && anchor ? { anchor, content: editor.getValue() } : null
 }
 
 const closeMusicPicker = () => {
+  musicInsertTarget?.anchor.cancel()
   showMusicPicker.value = false
   musicInsertTarget = null
   musicPickerGeneration.value += 1
@@ -455,12 +472,11 @@ const openMusicPicker = () => {
 const handleMusicSelected = (track: MusicPickerTrack) => {
   const target = musicInsertTarget
   const allowed = showMusicPicker.value && canUploadMusic.value && !isPublishing.value
+  if (allowed && target && readyEditor.value?.getValue() === target.content) {
+    target.anchor.insert(createNoteMusicMarkdown(track))
+    void focusEditor()
+  }
   closeMusicPicker()
-  if (!allowed || !target || target.editor !== vditorEditor.value || target.editor.getValue() !== target.content) return
-  if (!restoreMusicInsertSelection(target.selection)) return
-  target.editor.insertValue(createNoteMusicMarkdown(track))
-  clearEditorAttachmentInsertTarget()
-  void focusEditor()
 }
 // 预览跟随内容自动显示，无需手动开关
 
@@ -469,46 +485,60 @@ let draftSaveTimer: any = null
 let previewRenderTimer: any = null
 
 const focusEditor = async () => {
-  try {
-    await nextTick()
-    vditorEditor.value?.focus?.()
-  } catch {}
+  await nextTick()
+  readyEditor.value?.focus()
 }
 
-let lastAttachmentPointerPrepareAt = 0
+const draftGeneration = ref(0)
+type AttachmentTool = 'audio' | 'file' | 'image'
+const attachmentTargets = new Map<AttachmentTool, InsertTarget>()
 
-const prepareEditorAttachmentInsert = (event?: Event) => {
-  try {
-    if (event?.type === 'pointerdown') lastAttachmentPointerPrepareAt = Date.now()
-    vditorEditor.value?.prepareAttachmentInsert?.()
-  } catch {}
+const prepareAttachmentTarget = (tool: AttachmentTool) => {
+  if (isEditorLoading.value || attachmentTargets.has(tool)) return
+  const editor = readyEditor.value
+  const anchor = editor?.captureInsertTarget()
+  if (anchor) attachmentTargets.set(tool, anchor)
 }
 
-const hasRecentPointerAttachmentPrepare = () => Date.now() - lastAttachmentPointerPrepareAt < 800
-
-const clearEditorAttachmentInsertTarget = () => {
-  try {
-    vditorEditor.value?.clearAttachmentInsertTarget?.()
-  } catch {}
+const takeAttachmentTarget = (tool: AttachmentTool) => {
+  const anchor = attachmentTargets.get(tool)
+  attachmentTargets.delete(tool)
+  return anchor
 }
 
-const openImageUploader = (event?: Event) => {
-  if (!hasRecentPointerAttachmentPrepare()) prepareEditorAttachmentInsert(event)
+const cancelAttachmentTarget = (tool: AttachmentTool) => takeAttachmentTarget(tool)?.cancel()
+
+const insertAttachmentMarkdown = (markdown: string, anchor?: InsertTarget) => {
+  if (anchor) {
+    anchor.insert(markdown)
+    void focusEditor()
+    return
+  }
+  const editor = readyEditor.value
+  if (!editor) {
+    MessageContent.value += markdown
+    return
+  }
+  editor.insertValue(markdown)
+  void focusEditor()
+}
+
+const openImageUploader = () => {
+  prepareAttachmentTarget('image')
   showImageUploader.value = true
 }
 
 const closeImageUploader = () => {
   showImageUploader.value = false
-  clearEditorAttachmentInsertTarget()
+  cancelAttachmentTarget('image')
 }
 
-const scrollEditorIntoViewForMobile = async () => {
+const scrollEditorIntoViewForMobile = async (event: FocusEvent) => {
   try {
     const isMobile = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 520px)').matches
-    if (!isMobile) return
+    if (!isMobile || !getCommonTagEditor()?.contains(event.target as Node)) return
     await nextTick()
-    const root = vditorEditor.value?.getRootElement?.() as HTMLElement | null
-    const target = root || (document.querySelector('.editor-box') as HTMLElement | null)
+    const target = editorBoxRef.value
     if (!target) return
     setTimeout(() => {
       try { target.scrollIntoView({ block: 'start', behavior: 'smooth' }) } catch {}
@@ -516,115 +546,7 @@ const scrollEditorIntoViewForMobile = async () => {
   } catch {}
 }
 
-const ADD_FORM_MARKDOWN_EMPTY_TABLE_CELL = ' '
-
-const escapeAddFormMarkdownTableCellText = (value: string) => {
-  const normalized = String(value || '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/[\u200b\u200c\ufeff]/g, '')
-    .replace(/\n/g, '<br />')
-    .replace(/\|/g, '&#124;')
-    .trim()
-  return normalized || ADD_FORM_MARKDOWN_EMPTY_TABLE_CELL
-}
-
-const isAddFormTableBreakMarker = (node: HTMLElement) => {
-  const text = String(node.textContent || '').replace(/[\u200b\u200c\ufeff]/g, '').trim()
-  if (/^<br\s*\/?\s*>$/i.test(text)) return true
-  const html = String(node.innerHTML || '').replace(/[\u200b\u200c\ufeff]/g, '').trim()
-  return /^<br\s*\/?\s*>$/i.test(html) || /^<code\b[^>]*>\s*<br\s*\/?\s*>\s*<\/code>$/i.test(html)
-}
-
-const ADD_FORM_ATTACHMENT_LABEL_RE = /^(图片附件|视频附件|音频附件|文件附件)：.+/
-
-const addFormAttachmentMarkdownFromElement = (node: HTMLElement) => {
-  const label = (
-    node.querySelector<HTMLElement>('.vditor-ir__link.editor-attachment-link, .vditor-ir__link')?.textContent
-    || node.textContent
-    || ''
-  ).trim()
-  const url = (
-    node.getAttribute('data-attachment-url')
-    || node.getAttribute('href')
-    || node.querySelector<HTMLElement>('.vditor-ir__marker--link')?.textContent
-    || ''
-  ).trim()
-  if (!label || !url || !ADD_FORM_ATTACHMENT_LABEL_RE.test(label)) return ''
-  return `[${label}](${url})`
-}
-
-const replaceAddFormAttachmentNodesWithSource = (root: HTMLElement) => {
-  root.querySelectorAll<HTMLElement>('.editor-table-attachment-marker').forEach((node) => {
-    const markdown = node.getAttribute('data-attachment-source') || ''
-    if (markdown) node.replaceWith(document.createTextNode(markdown))
-  })
-  root.querySelectorAll<HTMLElement>('[data-type="a"], a.editor-attachment-link, a[data-attachment-url]').forEach((node) => {
-    const markdown = addFormAttachmentMarkdownFromElement(node)
-    if (markdown) node.replaceWith(document.createTextNode(markdown))
-  })
-}
-
-const readAddFormTableCellText = (cell: HTMLTableCellElement) => {
-  const clone = cell.cloneNode(true) as HTMLElement
-  clone.querySelectorAll('.editor-attachment-preview').forEach((node) => node.remove())
-  replaceAddFormAttachmentNodesWithSource(clone)
-  clone.querySelectorAll<HTMLElement>('[data-type="html-inline"], .vditor-ir__node').forEach((node) => {
-    if (isAddFormTableBreakMarker(node)) node.replaceWith(document.createTextNode('\n'))
-  })
-  clone.querySelectorAll('br').forEach((br) => br.replaceWith(document.createTextNode('\n')))
-  return String(clone.textContent || '').replace(/\u00a0/g, ' ')
-}
-
-const formatAddFormMarkdownTableRow = (cells: string[]) => `| ${cells.map(escapeAddFormMarkdownTableCellText).join(' | ')} |`
-
-const formatAddFormMarkdownDividerLine = (colCount: number) => `| ${Array.from({ length: Math.max(1, colCount) }, () => '---').join(' | ')} |`
-
-const serializeAddFormTableDomAsMarkdown = (table: HTMLTableElement) => {
-  const rows = Array.from(table.rows).map((row) => Array.from(row.cells).map((cell) => readAddFormTableCellText(cell as HTMLTableCellElement)))
-  if (!rows.length) return ''
-  const colCount = Math.max(1, ...rows.map((row) => row.length))
-  const normalizedRows = rows.map((row) => Array.from({ length: colCount }, (_, index) => row[index] ?? ''))
-  const header = normalizedRows[0] || []
-  return [
-    formatAddFormMarkdownTableRow(header),
-    formatAddFormMarkdownDividerLine(colCount),
-    ...normalizedRows.slice(1).map(formatAddFormMarkdownTableRow)
-  ].join('\n')
-}
-
-const getAddFormEditorEditableElement = (root: HTMLElement) => {
-  const candidates = Array.from(root.querySelectorAll<HTMLElement>('.vditor-ir pre.vditor-reset, .vditor-wysiwyg pre.vditor-reset, .vditor-sv .vditor-reset'))
-  return candidates.find((node) => !!node.querySelector('table'))
-    || candidates.find((node) => node.offsetParent !== null || node.getClientRects().length > 0)
-    || candidates[0]
-    || null
-}
-
-const readEditorDomTableSafeContent = () => {
-  if (typeof document === 'undefined') return ''
-  const root = document.querySelector<HTMLElement>('.editor-box .vditor, .vditor-container.vditor, .vditor')
-  if (!root?.querySelector('.vditor-reset table')) return ''
-  const editable = getAddFormEditorEditableElement(root)
-  if (!editable) return ''
-  const clone = editable.cloneNode(true) as HTMLElement
-  clone.querySelectorAll('.editor-table-delete-button, .editor-table-expand-button, .editor-attachment-preview').forEach((node) => node.remove())
-  clone.querySelectorAll('table').forEach((node) => {
-    const markdown = serializeAddFormTableDomAsMarkdown(node as HTMLTableElement)
-    node.replaceWith(document.createTextNode(markdown ? `\n${markdown}\n\n` : ''))
-  })
-  clone.querySelectorAll('br').forEach((br) => br.replaceWith(document.createTextNode('\n')))
-  return String(clone.textContent || '').replace(/[\u200b\u200c\ufeff]/g, '').replace(/\u00a0/g, ' ').trim()
-}
-
-const readSafeEditorContent = () => {
-  try {
-    const val = vditorEditor.value?.getValue?.()
-    if (typeof val === 'string') return val
-  } catch {}
-  const domTableContent = readEditorDomTableSafeContent()
-  if (domTableContent) return domTableContent
-  return MessageContent.value || ''
-}
+const readSafeEditorContent = () => readyEditor.value?.getValue() ?? MessageContent.value
 
 const syncContentFromEditor = () => {
   const val = readSafeEditorContent()
@@ -670,6 +592,10 @@ const enableNotify = ref(false)
 
 const clearForm = () => {
   closeMusicPicker()
+  draftGeneration.value++
+  for (const target of attachmentTargets.values()) target.cancel()
+  attachmentTargets.clear()
+  showImageUploader.value = false
   Username.value = "";
   MessageContent.value = "";
   MessageContentHtml.value = "";
@@ -679,8 +605,10 @@ const clearForm = () => {
   Visibility.value = DEFAULT_POST_VISIBILITY;
   clearDraft()
   
-  if (vditorEditor.value) {
-    vditorEditor.value.clear();
+  const editor = readyEditor.value
+  if (editor) {
+    isEditorLoading.value = true
+    editor.clear()
   }
 };
 
@@ -965,21 +893,21 @@ const checkLogin = () => {
   return true;
 };
 
-const triggerFileInput = (event?: Event) => {
-  if (!hasRecentPointerAttachmentPrepare()) prepareEditorAttachmentInsert(event)
+const triggerFileInput = () => {
+  prepareAttachmentTarget('file')
   fileInput.value?.click();
 };
 
 const addAttachment = async (event: Event) => {
   if (!checkLogin()) {
-    clearEditorAttachmentInsertTarget()
+    cancelAttachmentTarget('file')
     return
   }
   const input = event.target as HTMLInputElement;
   const files = input.files ? Array.from(input.files) : [];
 
   if (!files.length) {
-    clearEditorAttachmentInsertTarget()
+    cancelAttachmentTarget('file')
     toast.add({
       title: '错误',
       description: '没有选择文件',
@@ -989,6 +917,8 @@ const addAttachment = async (event: Event) => {
     return;
   }
 
+  const generation = draftGeneration.value
+  const anchor = takeAttachmentTarget('file')
   try {
     const uploaded = await uploadMediaFiles({
       files,
@@ -997,11 +927,9 @@ const addAttachment = async (event: Event) => {
       token: userStore.token || '',
       onProgress: (percent) => { attachmentUploadProgress.value = percent }
     })
-    if (uploaded.length && vditorEditor.value?.insertValue) {
-      vditorEditor.value.insertValue(uploaded.map((item) => item.markdown).join(''))
-      focusEditor()
-    } else {
-      clearEditorAttachmentInsertTarget()
+    if (generation !== draftGeneration.value) return
+    if (uploaded.length) {
+      insertAttachmentMarkdown(uploaded.map((item) => item.markdown).join(''), anchor)
     }
     attachmentUploadProgress.value = 100
     setTimeout(() => { attachmentUploadProgress.value = 0 }, 400)
@@ -1012,7 +940,7 @@ const addAttachment = async (event: Event) => {
       duration: 2000
     });
   } catch (error: any) {
-    clearEditorAttachmentInsertTarget()
+    if (generation !== draftGeneration.value) return
     console.error('上传错误:', error);
     toast.add({
       title: '错误',
@@ -1021,6 +949,7 @@ const addAttachment = async (event: Event) => {
       duration: 2000
     });
   } finally {
+    anchor?.cancel()
     if (fileInput.value) {
       fileInput.value.value = '';
     }
@@ -1030,13 +959,7 @@ const addAttachment = async (event: Event) => {
   }
 };
 
-const handleAudioUploaded = (audioUrl: string) => {
-  const audioTag = createAudioMarkdown(resolveUploadedMediaUrl(audioUrl, String(BASE_API || '/api')))
-  if (vditorEditor.value?.insertValue) {
-    vditorEditor.value.insertValue(audioTag)
-    focusEditor()
-  }
-};
+const handleAudioUploaded = (_audioUrl: string, markdown: string) => insertAttachmentMarkdown(markdown, takeAttachmentTarget('audio'))
 
 const INLINE_IMAGE_REG = /!\s*(https?:\/\/[^\s!]+\.(?:png|jpe?g|gif|webp))(?:\?[^\s!]*)?/gi;
 const normalizeInlineImageLinks = (md: string): string => md.replace(INLINE_IMAGE_REG, (m, url) => `![](${url})`);
@@ -1253,20 +1176,22 @@ watch(() => [userStore.isLogin, canNotify.value], () => {
   if (!canNotify.value) enableNotify.value = false;
 }, { immediate: true });
 
+const onBeforeUnload = (event: BeforeUnloadEvent) => {
+  if (recoveryReloadPrepared || !MessageContent.value.trim()) return
+  saveDraft()
+  event.preventDefault()
+  event.returnValue = ''
+}
+
 onMounted(async () => {
   window.addEventListener('save-draft-before-recovery', saveDraftBeforeRecovery)
+  window.addEventListener('beforeunload', onBeforeUnload)
   void refreshCapabilities()
   document.addEventListener('mousedown', handleFloatingMenuPointerDown)
   window.addEventListener('resize', handleFloatingMenuViewportChange)
   window.addEventListener('scroll', handleFloatingMenuViewportChange, true)
   window.visualViewport?.addEventListener('resize', handleFloatingMenuViewportChange)
   window.visualViewport?.addEventListener('scroll', handleFloatingMenuViewportChange)
-  if (!userStore.isLogin) {
-    const token = localStorage.getItem('token');
-    if (token) {
-      await userStore.fetchUserInfo();
-    }
-  }
   Visibility.value = initialPostVisibility()
   contentTheme.value = localStorage.getItem('contentTheme') || contentTheme.value
 
@@ -1283,24 +1208,20 @@ onMounted(async () => {
         MessageContent.value = editorContent
         Visibility.value = normalizeMessageVisibility(draft?.visibility, typeof draft?.private === 'boolean' ? draft.private : Visibility.value === 'private')
         if (canNotify.value && typeof draft?.notify === 'boolean') enableNotify.value = draft.notify
-        vditorEditor.value?.setValue?.(editorContent)
         toast.add({ title: '草稿已恢复', description: '已自动恢复上次未发布内容', color: 'success', duration: 2000 })
       }
     }
   } catch {}
 
-  const onBeforeUnload = (e: BeforeUnloadEvent) => {
-    if (recoveryReloadPrepared) return
-    if ((MessageContent.value || '').trim().length === 0) return
-    e.preventDefault()
-    e.returnValue = ''
-  }
-  window.addEventListener('beforeunload', onBeforeUnload)
-  onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+  if (!userStore.isLogin && localStorage.getItem('token')) await userStore.fetchUserInfo()
 });
 
 onBeforeUnmount(() => {
   closeMusicPicker()
+  draftGeneration.value++
+  clearTimeout(draftSaveTimer)
+  saveDraft()
+  window.removeEventListener('beforeunload', onBeforeUnload)
   window.removeEventListener('save-draft-before-recovery', saveDraftBeforeRecovery)
   document.removeEventListener('mousedown', handleFloatingMenuPointerDown)
   window.removeEventListener('resize', handleFloatingMenuViewportChange)
@@ -1346,12 +1267,13 @@ const addMessage = async () => {
   }
 
   closeMusicPicker()
+  const generation = draftGeneration.value
+  const submittedContent = MessageContent.value
   isPublishing.value = true;
   try {
     const response = await save(message);
-    if (response) {
+    if (response && generation === draftGeneration.value && readSafeEditorContent() === submittedContent) {
       clearForm();
-      clearDraft()
     }
   } catch (error: any) {
     console.error('发布错误:', error);
@@ -1372,7 +1294,8 @@ const addMessage = async () => {
 .publish-spin { animation: add-form-publish-spin 1s linear infinite; }
 @keyframes add-form-publish-spin { to { transform: rotate(360deg); } }
 
-.editor-box { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.08); padding: 8px; color:#111827; }
+.editor-box { min-width: 0; max-width: 100%; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.08); padding: 8px; color:#111827; }
+.editor-panel { width: 100%; min-width: 0; min-height: 150px; }
 .editor-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; padding:6px; border-radius:12px; background: rgba(255,255,255,0.85); flex-wrap: wrap; overflow: visible; position: relative; z-index: 95; backdrop-filter: saturate(1.1) blur(6px); }
 .toolbar-left, .toolbar-right { display:flex; align-items:center; gap:8px; flex-wrap: wrap; }
 .tb-btn { padding: 0; }

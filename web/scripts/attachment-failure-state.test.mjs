@@ -59,11 +59,11 @@ assert.match(
 
 assert.match(
   sharedCss,
-  /:where\(html\.dark, \.theme-dark, \.vditor--dark, \.is-dark\) \.site-attachment-failure \{[\s\S]*?--attachment-failure-bg: #241d1a;/,
+  /:where\(html\.dark, \.theme-dark, \.is-dark\) \.site-attachment-failure \{[\s\S]*?--attachment-failure-bg: #241d1a;/,
   'the shared placeholder must carry its own dark tokens for every dark context it can appear in',
 )
 
-const darkTokenIndex = sharedCss.indexOf(':where(html.dark, .theme-dark, .vditor--dark, .is-dark) .site-attachment-failure {')
+const darkTokenIndex = sharedCss.indexOf(':where(html.dark, .theme-dark, .is-dark) .site-attachment-failure {')
 const lightRestoreIndex = sharedCss.indexOf(':where(.theme-light) .site-attachment-failure {')
 assert.ok(lightRestoreIndex > darkTokenIndex && darkTokenIndex !== -1, [
   'a preview marked theme-light inside a dark site must fall back to the light tokens,',
@@ -215,12 +215,12 @@ assert.match(
 )
 
 
-const vditorResetOverflowRule = renderer.match(/\n\.markdown-preview\.vditor-reset \{[\s\S]*?\n\}/)?.[0] || ''
+const previewOverflowRule = renderer.match(/\n\.markdown-preview \{[\s\S]*?\n\}/)?.[0] || ''
 
 assert.match(
-  vditorResetOverflowRule,
+  previewOverflowRule,
   /overflow: visible;/,
-  'Vditor.preview() stamps .vditor-reset with overflow:auto, so the preview clips card shadows at its own padding box unless that is reset at the source',
+  'the preview must let card shadows extend beyond its padding',
 )
 
 assert.match(

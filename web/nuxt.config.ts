@@ -16,6 +16,9 @@ export default defineNuxtConfig({
   srcDir: '.',
   dir: { app: 'app' },
   ssr: false,
+  // This explicit-import schema defines TipTap methods named renderMarkdown.
+  // Nuxt must not inject its similarly named lazy preview utility here.
+  imports: { transform: { exclude: [/\/utils\/note-editor-extensions\.ts$/] } },
   app: {
     head: {
       link: [
@@ -39,10 +42,13 @@ export default defineNuxtConfig({
     build: {
       rollupOptions: {
         output: {
+          // Keep a failed optional preview from blocking a separately loaded editor.
+          hoistTransitiveImports: false,
           // Keep the full syntax catalog lazy and split its grammar tables across cacheable files.
           manualChunks(id) {
             const language = id.match(/\/highlight\.js\/(?:lib|es)\/languages\/([a-z0-9-]+)\.js$/)?.[1]
             if (language) return `code-languages-${language < 'g' ? 'a-f' : language < 'p' ? 'g-o' : 'p-z'}`
+            if (/\/node_modules\/prosemirror-[^/]+\//.test(id)) return 'editor-model'
           },
         },
       },

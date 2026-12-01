@@ -323,7 +323,7 @@ const startRecording = async () => {
   }
 }
 
-const toggleRecorder = () => {
+const toggleRecorder = (event?: MouseEvent) => {
   if (showMenu.value && (isRecording.value || isPaused.value || isProcessing.value || isNamingRecording.value)) {
     nextTick(() => scheduleFloatingMenuPosition(positionMenu))
     return
@@ -332,6 +332,7 @@ const toggleRecorder = () => {
     showMenu.value = false
     return
   }
+  if (event?.detail === 0) prepareRecordingInsertTarget()
   startRecording()
 }
 
@@ -439,7 +440,7 @@ const submitRecording = async () => {
       onProgress: (percent) => emit('upload-progress', percent)
     })
     if (!uploaded.length) throw new Error('录音上传失败')
-    uploaded.forEach((item) => emit('audio-uploaded', item.rawUrl))
+    uploaded.forEach((item) => emit('audio-uploaded', item.rawUrl, item.markdown))
     emit('upload-progress', 100)
     toast.add({ title: '成功', description: '录音上传成功', color: 'success' })
     clearPreparedRecording()

@@ -1,4 +1,3 @@
-import { readEditorSource } from './editor-source.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -41,9 +40,8 @@ assert.match(placeholder, /data-audio-name="voice-note\.webm"/)
 assert.match(placeholder, /data-audio-size="30208"/)
 assert.match(placeholder, /x=1&amp;y=2/)
 
-const [renderer, editor, nuxtConfig, messageList, playerSource, playerStyle] = await Promise.all([
+const [renderer, nuxtConfig, messageList, playerSource, playerStyle] = await Promise.all([
   Promise.all([read('components/index/MarkdownRenderer.vue'), read('utils/rendered-table-dialog.ts')]).then(parts => parts.join('\n')),
-  readEditorSource(),
   read('nuxt.config.ts'),
   read('components/index/MessageList.vue'),
   read('utils/attachment-audio-player.ts'),
@@ -53,8 +51,6 @@ const [renderer, editor, nuxtConfig, messageList, playerSource, playerStyle] = a
 assert.match(renderer, /buildAttachmentAudioPlaceholderHtml/)
 assert.match(renderer, /enhanceAttachmentAudioPlayers/)
 assert.doesNotMatch(renderer, /class="site-attachment-audio"[^>]*\scontrols(?:\s|>)/)
-assert.match(editor, /buildAttachmentAudioPlaceholderHtml/)
-assert.match(editor, /enhanceAttachmentAudioPlayers/)
 assert.match(nuxtConfig, /attachment-audio-player\.css/)
 assert.match(messageList, /\.site-attachment-audio/)
 assert.match(playerSource, /recoverUnboundedDuration[\s\S]*?Number\.MAX_SAFE_INTEGER/)
@@ -105,7 +101,7 @@ assert.match(playerStyle, /\.site-attachment-audio__play\s*\{[\s\S]*?--nw-action
 assert.match(
   playerStyle,
   /\.site-attachment-audio \.site-attachment-audio__svg\s*\{[\s\S]*?width:\s*18px;[\s\S]*?height:\s*18px;/,
-  'player icon sizing must outrank the shared vditor-reset svg auto-size rule',
+  'player icon sizing must preserve its compact dimensions',
 )
 assert.match(
   playerStyle,
@@ -120,7 +116,7 @@ assert.match(
 assert.match(
   playerStyle,
   /\.site-attachment-audio \.site-attachment-audio__speed-chevron\s*\{[\s\S]*?width:\s*12px;[\s\S]*?height:\s*12px;/,
-  'the compact speed chevron must outrank the shared vditor-reset svg auto-size rule',
+  'the compact speed chevron must preserve its compact dimensions',
 )
 assert.doesNotMatch(
   playerStyle,
@@ -158,25 +154,10 @@ assert.match(playerSource, /new MutationObserver/, 'the table audio popover must
 assert.match(playerSource, /window\.addEventListener\('scroll',[\s\S]*?capture:\s*true/, 'the popover must follow scrolling table ancestors')
 assert.match(
   playerSource,
-  /target\.closest\([\s\S]*?editor-table-expand-column-resize-handle[\s\S]*?rendered-table-expand-column-resize-handle/,
+  /target\.closest\([\s\S]*?rendered-table-expand-column-resize-handle/,
   'column resizing must not dismiss the active table audio popover before it can reposition',
 )
 assert.match(playerSource, /event\.key === 'Escape'[\s\S]*?closeAttachmentAudioPopover/, 'Escape must close the table audio popover')
-assert.match(
-  editor,
-  /target\.closest<HTMLTableCellElement>\('td,th'\)[\s\S]*?toggleAttachmentAudioPopover\(target,/,
-  'normal Vditor table audio markers must open the shared popover at the marker',
-)
-assert.match(
-  editor,
-  /previewExpandedTableAttachment[\s\S]*?attachment\.type === 'audio'[\s\S]*?toggleAttachmentAudioPopover\(target,/,
-  'expanded Vditor table audio markers must open the same shared popover at the marker',
-)
-assert.doesNotMatch(
-  editor,
-  /header\.insertAdjacentElement\('afterend', preview\)/,
-  'expanded table audio must never be inserted below the dialog header',
-)
 assert.match(
   renderer,
   /button:not\(\.site-rendered-table-expand-button\):not\(\.site-table-audio-trigger\)/,
@@ -200,7 +181,7 @@ assert.match(
 assert.match(
   playerStyle,
   /\.site-table-audio-trigger \.site-table-audio-trigger__svg\s*\{[\s\S]*?width:\s*18px;[\s\S]*?height:\s*18px;/,
-  'the table attachment speaker must outrank Vditor svg auto-sizing and match the player control icon box',
+  'the table attachment speaker must match the player control icon box',
 )
 assert.match(
   playerStyle,

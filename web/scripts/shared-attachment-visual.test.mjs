@@ -74,7 +74,7 @@ assert.match(
 
 assert.match(
   feed,
-  /\.feed-card-attachment-shadow-open\s*\{[\s\S]*?overflow:\s*visible\s*!important;[\s\S]*?\}[\s\S]*?\.feed-card-attachment-shadow-open \.feed-summary-markdown :deep\(\.markdown-preview\.vditor-reset\)\s*\{[\s\S]*?overflow:\s*visible\s*!important;/,
+  /\.feed-card-attachment-shadow-open\s*\{[\s\S]*?overflow:\s*visible\s*!important;[\s\S]*?\}[\s\S]*?\.feed-card-attachment-shadow-open \.feed-summary-markdown :deep\(\.markdown-preview\)\s*\{[\s\S]*?overflow:\s*visible\s*!important;/,
   'information-feed file attachments must not be clipped by either the Markdown root or the outer feed card'
 )
 

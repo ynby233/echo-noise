@@ -4,7 +4,7 @@ before the root or content identity is replaced. -->
 <template>
   <div
     ref="previewElement"
-    class="markdown-preview vditor-reset"
+    class="markdown-preview"
     :data-inherit-font="props.inheritFont || undefined"
     :data-bounded-rendering="props.boundedRendering || undefined"
     :data-task-list-editable="props.taskListEditable ? 'true' : 'false'"
@@ -949,24 +949,18 @@ watch(() => props.enableGithubCard, () => {
   min-height: 1.6em;
 }
 
-/*
- * 正文容器沿用 .vditor-reset 排版类，旧编辑器样式为该类设置了
- * overflow:auto。滚动容器一律在 padding box 处裁剪，附件卡片与失败占位块的外阴影因此被贴边切掉；
- * 收起态与编辑弹窗预览框这类“外层已放开裁剪”的场景也救不回来，因为裁剪就发生在这一层。
- * 正文预览自身没有滚动需求（宽表格由 .site-scrollable-table 自己承担），所以在源头复位。
- */
-.markdown-preview.vditor-reset {
+.markdown-preview {
   overflow: visible;
-}
-
-.markdown-preview,
-.markdown-preview.vditor-reset,
-.markdown-preview .vditor-reset {
+  overflow-wrap: break-word;
+  word-break: break-word;
   font-family: "LXGW WenKai Screen" !important;
+  font-size: 16px;
+  font-variant-ligatures: no-common-ligatures;
   line-height: 1.6;
+  opacity: 1 !important;
 }
 
-.markdown-preview :where(h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, caption, td, th, a, span, strong, em, del, mark, small, label, button, input, textarea, select, option) {
+.markdown-preview :where(h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, caption, td, th, a, span, strong, em, del, mark, small, label, button, input, textarea, select, option):not(:where(.ProseMirror, .ProseMirror *)) {
   font-family: inherit !important;
 }
 
@@ -1019,33 +1013,79 @@ watch(() => props.enableGithubCard, () => {
 .note-music-marker[aria-busy="true"] { cursor: wait; }
 .note-music-error { color: #dc2626; font-size: 13px; }
 
-.markdown-preview[data-inherit-font],
-.markdown-preview[data-inherit-font].vditor-reset,
-.markdown-preview[data-inherit-font] .vditor-reset,
-.markdown-preview[data-inherit-font] :where(h1, h2, h3, h4, h5, h6, p, li, blockquote, figcaption, caption, td, th, a, span, strong, em, del, mark, small, label, button, input, textarea, select, option) {
+.markdown-preview[data-inherit-font] {
   font-family: inherit !important;
 }
 
-.markdown-preview.vditor-reset :where(h1, h2, h3, h4, h5, h6),
-.markdown-preview .vditor-reset :where(h1, h2, h3, h4, h5, h6) {
+.markdown-preview :where(h1, h2, h3, h4, h5, h6) {
   margin-top: 24px !important;
   margin-bottom: 16px !important;
   font-weight: 600 !important;
   line-height: 1.25 !important;
 }
 
-.markdown-preview.vditor-reset h1,
-.markdown-preview .vditor-reset h1 { font-size: 1.75em !important; }
-.markdown-preview.vditor-reset h2,
-.markdown-preview .vditor-reset h2 { font-size: 1.55em !important; }
-.markdown-preview.vditor-reset h3,
-.markdown-preview .vditor-reset h3 { font-size: 1.38em !important; }
-.markdown-preview.vditor-reset h4,
-.markdown-preview .vditor-reset h4 { font-size: 1.25em !important; }
-.markdown-preview.vditor-reset h5,
-.markdown-preview .vditor-reset h5 { font-size: 1.13em !important; }
-.markdown-preview.vditor-reset h6,
-.markdown-preview .vditor-reset h6 { font-size: 1em !important; }
+.markdown-preview h1 { font-size: 1.75em !important; }
+.markdown-preview h2 { font-size: 1.55em !important; }
+.markdown-preview h3 { font-size: 1.38em !important; }
+.markdown-preview h4 { font-size: 1.25em !important; }
+.markdown-preview h5 { font-size: 1.13em !important; }
+.markdown-preview h6 { font-size: 1em !important; }
+
+.markdown-preview p,
+.markdown-preview :is(ul, ol) {
+  margin: 0 0 16px;
+}
+
+.markdown-preview :is(ul, ol) { padding-left: 2em; }
+.markdown-preview ol { list-style-type: decimal; }
+.markdown-preview ul { list-style-type: disc; }
+.markdown-preview ul ul { list-style-type: circle; }
+.markdown-preview ul ul ul { list-style-type: square; }
+.markdown-preview li + li { margin-top: 0.25em; }
+.markdown-preview li p { margin-top: 16px; }
+
+.markdown-preview .markdown-task-list-item {
+  list-style-type: none;
+  word-break: break-all;
+}
+
+.markdown-preview .markdown-task-list-item input[type="checkbox"] {
+  margin: 0 0.2em 0.25em -1.6em;
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.markdown-preview blockquote {
+  margin: 0 0 16px;
+  padding: 0 1em;
+  border-left: 0.25em solid #eaecef;
+  color: #6a737d;
+}
+
+.markdown-preview blockquote > :first-child { margin-top: 0; }
+.markdown-preview blockquote > :last-child { margin-bottom: 0; }
+.markdown-preview pre { margin: 1em 0; }
+.markdown-preview hr { height: 2px; margin: 24px 0; border: 0; background: #eaecef; }
+.markdown-preview :is(p, blockquote, pre, ul, ol, hr):last-child { margin-bottom: 0; }
+
+.markdown-preview kbd {
+  display: inline-block;
+  padding: 3px 5px;
+  border: 1px solid #d1d5da;
+  border-radius: 3px;
+  background: #fafbfc;
+  box-shadow: inset 0 -1px 0 #d1d5da;
+  color: #24292e;
+  font: 11px/10px Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  vertical-align: middle;
+}
+
+.markdown-preview :is(img, audio, video, iframe) { max-width: 100%; }
+.markdown-preview img.emoji { max-width: 20px; vertical-align: sub; cursor: auto; }
+.markdown-preview video { max-height: 90vh; }
+.markdown-preview iframe { box-sizing: border-box; border: 1px solid #d1d5da; }
+.markdown-preview ins > iframe { border: 0; }
+.markdown-preview iframe.iframe__video { min-width: 80%; min-height: 36vh; }
 
 .markdown-preview[data-task-list-editable="false"] input[type="checkbox"] {
   pointer-events: none !important;
@@ -1056,21 +1096,13 @@ watch(() => props.enableGithubCard, () => {
   cursor: pointer;
 }
 
-/* 信息流正文兜底：即使第三方样式注入异常，也保证文本可见 */
-.markdown-preview,
-.markdown-preview .vditor-reset,
-.markdown-preview .vditor-reset p,
-.markdown-preview .vditor-reset li,
-.markdown-preview .vditor-reset span {
-  opacity: 1 !important;
-}
-
 /* 主题化整体与标题颜色（容器自身带主题类） */
 .builtin-comments .markdown-preview.theme-dark { color: #ffffff !important; }
 .builtin-comments .markdown-preview.theme-light { color: #111111 !important; }
 /* 通用主题文本颜色（非评论区域也适用） */
 .markdown-preview.theme-dark { color: rgb(227, 220, 220) !important; }
 .markdown-preview.theme-light { color: #111111 !important; }
+html.dark .markdown-preview { color: #e9ecef !important; }
 .builtin-comments .markdown-preview.theme-dark h1,
 .builtin-comments .markdown-preview.theme-dark h2,
 .builtin-comments .markdown-preview.theme-dark h3,
@@ -1194,6 +1226,47 @@ watch(() => props.enableGithubCard, () => {
   border-color: rgba(148, 163, 184, 0.38) !important;
   background: rgba(30, 41, 59, 0.96) !important;
   color: rgba(226, 232, 240, 0.96) !important;
+}
+
+.markdown-preview table {
+  display: block;
+  width: 100%;
+  margin-bottom: 16px;
+  overflow: auto;
+  border-collapse: collapse;
+  border-spacing: 0;
+  word-break: keep-all;
+}
+
+.markdown-preview table tr {
+  border-top: 1px solid #c6cbd1;
+  background: #fafbfc;
+}
+
+.markdown-preview table :is(th, td) {
+  padding: 6px 13px;
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  background: rgba(255, 255, 255, 0.95);
+  color: #111827;
+}
+
+html.dark .markdown-preview table :is(th, td) {
+  border-color: rgba(226, 232, 240, 0.22);
+  background: rgba(39, 50, 66, 0.76);
+  color: rgba(226, 232, 240, 0.96);
+}
+
+.markdown-preview table th {
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Keep an empty row tall enough for the table controls. */
+.markdown-preview table :is(th, td):first-child::after {
+  content: "";
+  display: inline-block;
+  min-height: 24px;
+  vertical-align: top;
 }
 
 .markdown-preview .site-scrollable-table {

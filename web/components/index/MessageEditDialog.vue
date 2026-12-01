@@ -265,7 +265,7 @@ import AudioRecorder from './AudioRecorderButton.vue'
 import CommonTagPicker from './CommonTagPicker.vue'
 import MarkdownRenderer from './MarkdownRenderer.vue'
 import type { MessageVisibility } from '~/types/models'
-import { createAudioMarkdown, resolveUploadedMediaUrl, uploadMediaFiles } from '~/utils/media-upload'
+import { uploadMediaFiles } from '~/utils/media-upload'
 import { applyCurrentEditOperation, applyMessageEditSaveResult, createMessageEditSession, type MessageEditSessionToken } from '~/utils/message-edit-session'
 import { messageVisibility, messageVisibilityIcon, messageVisibilityLabel, messageVisibilityOptions, messageVisibilityRequiresPrivate, normalizeMessageVisibility } from '~/utils/message-visibility'
 import { useUserStore } from '~/store/user'
@@ -749,11 +749,10 @@ const insertEditingMarkdown = async (markdown: string, preparedTarget: EditInser
   }
 }
 
-const handleEditAudioUploaded = async (audioUrl: string) => {
+const handleEditAudioUploaded = async (_audioUrl: string, audioMarkdown: string) => {
   const preparedTarget = editAudioInsertTarget.value
   clearEditAudioInsertTarget()
   if (!preparedTarget || !editSession.isCurrent(preparedTarget.session) || !showEditModal.value) return
-  const audioMarkdown = createAudioMarkdown(resolveUploadedMediaUrl(audioUrl, String(BASE_API || '/api')))
   await insertEditingMarkdown(audioMarkdown, preparedTarget)
 }
 

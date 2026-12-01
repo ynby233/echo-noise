@@ -8,7 +8,6 @@ import { parse } from '@vue/compiler-sfc'
 
 const jiti = createJiti(import.meta.url)
 const { parseMusicPickerPage } = await jiti.import('../utils/music-track-picker.ts')
-const { captureMusicInsertSelection, restoreMusicInsertSelection } = await jiti.import('../utils/music-insert-selection.ts')
 const track = { trackID: 'track_1', title: '歌曲', artist: '歌手', album: '专辑', available: true }
 const pageData = { items: [track], total: 1, page: 1, pageSize: 25 }
 assert.deepEqual(parseMusicPickerPage(pageData), pageData)
@@ -220,37 +219,4 @@ denied.respond(0, null, 403)
 await deniedLoad
 assert.deepEqual(denied.events.map(event => event[0]), ['close'])
 
-const originalGlobals = { Element: globalThis.Element, window: globalThis.window }
-try {
-  class MockElement {
-    isConnected = true
-    constructor(parent = null) { this.parentElement = parent }
-    contains(node) { return node === this || !!node?.parentElement && this.contains(node.parentElement) }
-    closest() { return this }
-    focus() { this.focused = true }
-  }
-  globalThis.Element = MockElement
-  const root = new MockElement()
-  const editable = new MockElement(root)
-  const node = { parentElement: editable }
-  const range = { commonAncestorContainer: node, cloneRange() { return { ...this } } }
-  const selection = { rangeCount: 1, getRangeAt: () => range, removeAllRanges() { this.removed = true }, addRange(value) { this.restored = value } }
-  globalThis.window = { getSelection: () => selection }
-  const target = captureMusicInsertSelection(root)
-  assert.notEqual(target.range, range, 'selection must be cloned before modal focus changes')
-  assert.equal(restoreMusicInsertSelection(target), true)
-  assert.equal(selection.restored, target.range)
-  assert.equal(editable.focused, true)
-  root.isConnected = false
-  assert.equal(restoreMusicInsertSelection(target), false, 'a detached editor must never receive an insert')
-  root.isConnected = true
-  target.range.commonAncestorContainer = { parentElement: new MockElement() }
-  assert.equal(restoreMusicInsertSelection(target), false, 'a replaced draft range cannot be restored')
-} finally {
-  for (const [name, value] of Object.entries(originalGlobals)) {
-    if (value === undefined) delete globalThis[name]
-    else globalThis[name] = value
-  }
-}
-
-console.log('music picker and selection behavior tests passed')
+console.log('music picker behavior tests passed')

@@ -73,9 +73,9 @@ import type { CommonTagEditor, CommonTagSelection } from '~/utils/common-tag-pic
 const props = withDefaults(defineProps<{
   /** Normalized account preferences; spellings do not include the leading #. */
   tags: readonly string[]
-  /** Return the current editable DOM, including an active inline table textarea. */
+  /** Return the active editor surface or edit-dialog textarea. */
   getEditor: () => CommonTagEditor | null
-  /** For Vditor use its public insertValue; textarea always uses native input. */
+  /** Apply the restored selection through the rich editor's transaction API. */
   insertText?: (text: string) => void
   disabled?: boolean
   dark?: boolean
@@ -216,7 +216,7 @@ const scheduleRefresh = () => {
   if (disposed) return
   clearTimeout(refreshTimer)
   cancelAnimationFrame(refreshFrame)
-  // Vditor can replace # nodes and restore its selection after the input event.
+  // Read the caret after the editor renders the input transaction.
   refreshTimer = setTimeout(() => {
     refreshFromEditor()
     refreshFrame = requestAnimationFrame(refreshFromEditor)
@@ -228,7 +228,7 @@ const selectTag = (tag: string) => {
   const selection = savedSelection
   if (selection.editor !== props.getEditor()) { close(); return }
   const text = commonTagInsertion(tag, selection.before, selection.after)
-  // Close first so Vditor's synchronous input/selection updates cannot reopen it.
+  // Close before the insertion dispatches its own input/selection events.
   close()
   inserting = true
   try {
@@ -252,8 +252,7 @@ const onKeydown = (event: KeyboardEvent) => {
       return
     }
   }
-  // Window capture runs before Vditor's already-registered document capture
-  // handlers, including its Tab insertion and Enter/table processing.
+  // Consume picker navigation before the editor handles Tab or Enter.
   event.preventDefault()
   event.stopImmediatePropagation()
   if (action === 'close') {

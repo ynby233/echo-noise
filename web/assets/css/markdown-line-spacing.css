@@ -1,13 +1,11 @@
-.markdown-preview > p,
-.vditor-container .vditor-preview .vditor-reset > p {
+.markdown-preview > p {
   margin-block: 0 !important;
   line-height: 1.6;
-  /* Vditor emits <br> followed by a source newline; pre-wrap would display both. */
+  /* Markdown line breaks emit <br> followed by a source newline; pre-wrap would display both. */
   white-space: normal;
 }
 
-.markdown-preview > .markdown-attachment-paragraph,
-.vditor-container .vditor-preview .vditor-reset > .markdown-attachment-paragraph {
+.markdown-preview > .markdown-attachment-paragraph {
   display: block;
   margin-block: 0 !important;
   line-height: 1.6;
@@ -16,10 +14,7 @@
 
 .markdown-preview > .markdown-attachment-paragraph + p,
 .markdown-preview > p:not(.markdown-preserved-blank-line) + .markdown-attachment-paragraph,
-.markdown-preview > .markdown-attachment-paragraph + .markdown-attachment-paragraph,
-.vditor-container .vditor-preview .vditor-reset > .markdown-attachment-paragraph + p,
-.vditor-container .vditor-preview .vditor-reset > p:not(.markdown-preserved-blank-line) + .markdown-attachment-paragraph,
-.vditor-container .vditor-preview .vditor-reset > .markdown-attachment-paragraph + .markdown-attachment-paragraph {
+.markdown-preview > .markdown-attachment-paragraph + .markdown-attachment-paragraph {
   margin-block-start: 1.6em !important;
 }
 
@@ -45,13 +40,11 @@
   margin-block: 6px;
 }
 
-.markdown-preview > p:not(.markdown-preserved-blank-line) + p,
-.vditor-container .vditor-preview .vditor-reset > p:not(.markdown-preserved-blank-line) + p {
+.markdown-preview > p:not(.markdown-preserved-blank-line) + p {
   margin-block-start: 1.6em !important;
 }
 
-.markdown-preview > .markdown-preserved-blank-line,
-.vditor-container .vditor-preview .vditor-reset > .markdown-preserved-blank-line {
+.markdown-preview > .markdown-preserved-blank-line {
   min-height: 1.6em;
   margin-block: 0 !important;
   white-space: pre-wrap;

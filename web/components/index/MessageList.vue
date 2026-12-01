@@ -1851,10 +1851,6 @@ const preloadImage = (src: string): Promise<HTMLImageElement> => {
   overflow: visible !important;
 }
 
-.content-container.file-attachment-shadow-open :deep(.markdown-preview.vditor-reset) {
-  overflow: visible !important;
-}
-
 /*
  * 收起态：纵向必须继续裁剪（max-height 折叠靠它生效），横向本不需要裁剪。
  * 但 CSS 规定同级两轴的 overflow 不能一边非 visible、一边 visible/clip：
@@ -1870,8 +1866,7 @@ const preloadImage = (src: string): Promise<HTMLImageElement> => {
   padding-right: 16px;
 }
 
-.content-container.file-attachment-shadow-clip :deep(.markdown-preview),
-.content-container.file-attachment-shadow-clip :deep(.markdown-preview.vditor-reset) {
+.content-container.file-attachment-shadow-clip :deep(.markdown-preview) {
   overflow: visible;
 }
 

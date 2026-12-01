@@ -41,13 +41,21 @@ const ICONS = {
     loopSingle: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M534.6 182.6C547.1 170.1 547.1 149.8 534.6 137.3L470.6 73.3C461.4 64.1 447.7 61.4 435.7 66.4C423.7 71.4 416 83.1 416 96L416 128L256 128C150 128 64 214 64 320C64 337.7 78.3 352 96 352C113.7 352 128 337.7 128 320C128 249.3 185.3 192 256 192L416 192L416 224C416 236.9 423.8 248.6 435.8 253.6C447.8 258.6 461.5 255.8 470.7 246.7L534.7 182.7zM105.4 457.4C92.9 469.9 92.9 490.2 105.4 502.7L169.4 566.7C178.6 575.9 192.3 578.6 204.3 573.6C216.3 568.6 224 556.9 224 544L224 512L384 512C490 512 576 426 576 320C576 302.3 561.7 288 544 288C526.3 288 512 302.3 512 320C512 390.7 454.7 448 384 448L224 448L224 416C224 403.1 216.2 391.4 204.2 386.4C192.2 381.4 178.5 384.2 169.3 393.3L105.3 457.3z"/><path d="M295 280L305 260L335 260L335 380L305 380L305 280Z"/></svg>`, 
     shuffle: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M467.8 98.4C479.8 93.4 493.5 96.2 502.7 105.3L566.7 169.3C572.7 175.3 576.1 183.4 576.1 191.9C576.1 200.4 572.7 208.5 566.7 214.5L502.7 278.5C493.5 287.7 479.8 290.4 467.8 285.4C455.8 280.4 448 268.9 448 256L448 224L416 224C405.9 224 396.4 228.7 390.4 236.8L358 280L318 226.7L339.2 198.4C357.3 174.2 385.8 160 416 160L448 160L448 128C448 115.1 455.8 103.4 467.8 98.4zM218 360L258 413.3L236.8 441.6C218.7 465.8 190.2 480 160 480L96 480C78.3 480 64 465.7 64 448C64 430.3 78.3 416 96 416L160 416C170.1 416 179.6 411.3 185.6 403.2L218 360zM502.6 534.6C493.4 543.8 479.7 546.5 467.7 541.5C455.7 536.5 448 524.9 448 512L448 480L416 480C385.8 480 357.3 465.8 339.2 441.6L185.6 236.8C179.6 228.7 170.1 224 160 224L96 224C78.3 224 64 209.7 64 192C64 174.3 78.3 160 96 160L160 160C190.2 160 218.7 174.2 236.8 198.4L390.4 403.2C396.4 411.3 405.9 416 416 416L448 416L448 384C448 371.1 455.8 359.4 467.8 354.4C479.8 349.4 493.5 352.2 502.7 361.3L566.7 425.3C572.7 431.3 576.1 439.4 576.1 447.9C576.1 456.4 572.7 464.5 566.7 470.5L502.7 534.5z"/></svg>`
 };
+// Inline SVG stays local and sharp at both playlist and minimized-player sizes.
+const COVER_PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="#888888" stroke-width="2"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="21"/></g><path fill="#ff8a50" d="M29 23v17a6 4 0 1 1-3-3.5V20l18-4v20a6 4 0 1 1-3-3.5V22z"/></svg>')}`;
+const coverRequests = new WeakMap();
+
 class NeteaseMiniPlayer {
     static supportsLocalPlaylist = true;
+    static supportsTemporaryTrack = true;
     constructor(element) {
         this.element = element;
         this.element.neteasePlayer = this;
         this.config = this.parseConfig();
         this.currentSong = null;
+        this.temporary = null;
+        this.restorePosition = null;
+        this.playAttempt = 0;
         this.playlist = [];
         this.currentIndex = 0;
         this.audio = new Audio();
@@ -121,6 +129,8 @@ class NeteaseMiniPlayer {
         this.isPlaying = false;
         this.playlist = [];
         this.currentSong = null;
+        this.temporary = null;
+        this.restorePosition = null;
         this.lyrics = [];
         this.cache.clear();
         if (GlobalAudioManager.currentPlayer === this) GlobalAudioManager.currentPlayer = null;
@@ -135,15 +145,12 @@ class NeteaseMiniPlayer {
         }
         return url.href;
     }
-    async setLocalPlaylist(items, sourceKey) {
-        await this.ready;
-        if (this.destroyed || this.config.source !== 'local') return;
-        const previous = this.currentSong;
-        const wasPlaying = this.isPlaying || this.pendingPlay;
-        const tracks = items.map(item => ({
-            id: String(item.trackID), name: String(item.title || '未知歌曲'),
+    normalizeLocalSong(item) {
+        if (!item || typeof item !== 'object') throw new Error('歌曲信息无效');
+        const song = {
+            id: String(item.trackID ?? ''), name: String(item.title || '未知歌曲'),
             artists: String(item.artist || ''), album: String(item.album || ''),
-            duration: Number(item.durationMS) || 0,
+            duration: Math.max(0, Number(item.durationMS) || 0),
             picUrl: this.localURL(item.coverURL, 'cover'),
             src: this.localURL(item.streamURL, 'stream'),
             fallbackSrc: this.localURL(item.fallbackStreamURL, 'stream'),
@@ -151,9 +158,92 @@ class NeteaseMiniPlayer {
             lyricsURL: this.localURL(item.lyricsURL, 'lyrics'),
             lyricsAvailable: !!item.lyricsAvailable,
             mediaVersion: String(item.mediaVersion || '')
-        }));
+        };
+        if (!song.src) throw new Error('缺少音源地址');
+        return song;
+    }
+    get temporaryTrack() {
+        return this.temporary?.song || null;
+    }
+    usesLocalMedia() {
+        return !!this.temporary || this.config.source === 'local';
+    }
+    isCurrentSourceLoad(generation) {
+        return !this.destroyed && !this.usesLocalMedia() && generation === this.loadGeneration;
+    }
+    // Call on an initialized instance; item uses setLocalPlaylist fields and same-origin
+    // /music/{stream,cover,lyrics}/ URLs, including signed query parameters.
+    // Await the result: false means superseded/destroyed; active validation/load/play errors reject.
+    // autoplay defaults to true; catch NotAllowedError and let the user click the play button.
+    // temporaryTrack exposes the active track. Ended restores the original playlist when available.
+    async playTemporaryTrack(item, { autoplay = true } = {}) {
+        if (this.destroyed) return false;
+        let song;
+        try {
+            song = this.normalizeLocalSong(item);
+        } catch (error) {
+            this.showError(error.message);
+            throw error;
+        }
+        const resume = this.temporary?.resume || {
+            song: this.currentSong || this.playlist[this.currentIndex],
+            index: this.currentIndex,
+            time: this.audio.currentTime || 0,
+            autoplay: !!(this.isPlaying || this.pendingPlay)
+        };
+        const temporary = { song, resume };
+        this.temporary = temporary;
+        this.restorePosition = null;
+        this.pause();
+        this.audio.muted = false;
+        this.audio.volume = this.volume;
+        this.pendingPlay = !!autoplay;
+        this.updatePlaylistDisplay();
+        const loaded = await this.loadLocalSong(song);
+        return !this.destroyed && this.temporary === temporary && loaded === true;
+    }
+    // Restores the original source and selection, retaining volume/theme/lyric preferences.
+    async restorePlaylist({ autoplay } = {}) {
+        if (this.destroyed || !this.temporary) return false;
+        const { resume } = this.temporary;
+        const preserved = resume.song ? this.playlist.findIndex(song =>
+            String(song.id) === String(resume.song.id) && song.mediaVersion === resume.song.mediaVersion) : -1;
+        this.currentIndex = preserved >= 0 ? preserved : Math.min(resume.index, Math.max(0, this.playlist.length - 1));
+        this.pause();
+        const loading = this.loadCurrentSong();
+        const generation = this.loadGeneration;
+        try {
+            const loaded = await loading;
+            if (this.destroyed || this.temporary || generation !== this.loadGeneration || !this.currentSong) return false;
+            if (loaded !== true) throw new Error('音源暂不可用');
+            if (preserved >= 0 && resume.time > 0) {
+                this.restorePosition = { generation, time: resume.time };
+                if (this.audio.readyState >= 1) {
+                    this.seek(resume.time);
+                    this.restorePosition = null;
+                }
+            }
+            this.updatePlaylistDisplay();
+            if (autoplay ?? resume.autoplay) return await this.play();
+            return true;
+        } catch (error) {
+            if (this.destroyed || generation !== this.loadGeneration) return false;
+            this.showError('恢复播放失败，请稍后重试');
+            throw error;
+        }
+    }
+    async setLocalPlaylist(items, sourceKey) {
+        await this.ready;
+        if (this.destroyed || this.config.source !== 'local') return;
+        const previous = this.currentSong;
+        const wasPlaying = this.isPlaying || this.pendingPlay;
+        const tracks = items.map(item => this.normalizeLocalSong(item));
         this.playlist = tracks;
         this.localSourceKey = sourceKey;
+        if (this.temporary) {
+            this.updatePlaylistDisplay();
+            return;
+        }
         const preserved = previous ? tracks.findIndex(track => track.id === previous.id && track.mediaVersion === previous.mediaVersion) : -1;
         if (preserved >= 0) {
             this.currentIndex = preserved;
@@ -177,8 +267,10 @@ class NeteaseMiniPlayer {
         this.duration = 0;
         this.updatePlaylistDisplay();
         if (tracks.length) {
-            await this.loadCurrentSong();
-            if (this.pendingPlay && this.currentSong && !this.destroyed) await this.play();
+            const loading = this.loadCurrentSong();
+            const generation = this.loadGeneration;
+            await loading;
+            if (generation === this.loadGeneration && !this.temporary && this.pendingPlay && this.currentSong && !this.destroyed) await this.play();
         } else {
             this.showError('音源暂不可用');
             this.updateProgress();
@@ -189,9 +281,12 @@ class NeteaseMiniPlayer {
         if (this.destroyed || !this.playlist[index]) return;
         this.currentIndex = index;
         this.localFailures.clear();
-        if (this.config.source === 'local') this.pendingPlay = true;
-        await this.loadCurrentSong();
-        if (this.config.source !== 'local' && this.currentSong && !this.destroyed) await this.play();
+        this.pendingPlay = this.config.source === 'local';
+        const loading = this.loadCurrentSong();
+        const generation = this.loadGeneration;
+        await loading;
+        if (generation !== this.loadGeneration || this.destroyed || this.temporary) return;
+        if (this.config.source !== 'local' && this.currentSong) await this.play();
         this.updatePlaylistDisplay();
     }
     seek(seconds) {
@@ -219,6 +314,7 @@ class NeteaseMiniPlayer {
                 this.timers.delete(timeout);
                 controller.signal.removeEventListener('abort', cancelRequest);
             }
+            if (this.destroyed || generation !== this.loadGeneration || controller.signal.aborted) throw new DOMException('已取消', 'AbortError');
             if (response.ok) return;
             if (response.status !== 503 || Date.now() >= deadline) throw new Error('音源暂不可用');
             const waitMS = Math.min(deadline - Date.now(), 5000, Math.max(1000, Number(response.headers.get('Retry-After')) * 1000 || 2000));
@@ -226,33 +322,38 @@ class NeteaseMiniPlayer {
                 const onAbort = () => { clearTimeout(timer); this.timers.delete(timer); reject(new DOMException('已取消', 'AbortError')); };
                 const timer = this.delay(() => { controller.signal.removeEventListener('abort', onAbort); resolve(); }, waitMS);
                 controller.signal.addEventListener('abort', onAbort, { once: true });
+                if (controller.signal.aborted) onAbort();
             });
         }
         throw new DOMException('已取消', 'AbortError');
     }
     async loadLocalSong(song, compatibility = false) {
+        if (this.destroyed) return false;
         const generation = ++this.loadGeneration;
         this.mediaRequest?.abort();
         const controller = new AbortController();
         this.mediaRequest = controller;
-        this.pendingPlay = this.pendingPlay || this.isPlaying;
-        this.audio.pause();
+        const shouldPlay = this.pendingPlay || this.isPlaying;
+        this.pause();
+        this.pendingPlay = shouldPlay;
+        this.restorePosition = null;
         this.audio.removeAttribute('src');
         this.audio.load();
         this.currentSong = null;
         this.lyrics = [];
         this.plainLyrics = '';
+        this.currentLyricIndex = -1;
+        this.elements.lyricTranslation.style.display = 'none';
+        this.elements.lyricLine.classList.remove('current', 'scrolling');
         this.currentTime = 0;
         this.duration = song.duration / 1000;
         this.updateSongInfo(song);
-        this.elements.albumCover.removeAttribute('src');
-        if (song.picUrl) this.elements.albumCover.src = song.picUrl;
         this.elements.lyricLine.textContent = this.showLyrics ? '加载歌词中…' : '';
         const useCompatibility = compatibility || (song.mimeType && !this.audio.canPlayType(song.mimeType));
         const url = useCompatibility && song.fallbackSrc ? song.fallbackSrc : song.src;
         try {
             await this.prepareLocalMedia(url, controller, generation);
-            if (this.destroyed || generation !== this.loadGeneration) return;
+            if (this.destroyed || generation !== this.loadGeneration) return false;
             this.currentSong = song;
             this.localCompatibility = useCompatibility;
             this.audio.src = url;
@@ -261,9 +362,15 @@ class NeteaseMiniPlayer {
             this.updateTimeDisplay();
             if (this.showLyrics) await this.loadLocalLyrics(song, controller, generation);
             if (this.pendingPlay && !this.destroyed && generation === this.loadGeneration) await this.play();
+            return !this.destroyed && generation === this.loadGeneration;
         } catch (error) {
-            if (error.name === 'AbortError' || this.destroyed || generation !== this.loadGeneration) return;
+            if (error.name === 'AbortError' || this.destroyed || generation !== this.loadGeneration) return false;
             this.currentSong = song;
+            if (this.temporary) {
+                this.pause();
+                this.showError(error.name === 'NotAllowedError' ? '请点击播放按钮开始播放' : '临时歌曲播放失败，请稍后重试');
+                throw error;
+            }
             this.showError('播放失败，尝试下一首');
             this.handleLocalFailure(song, generation);
         }
@@ -286,6 +393,12 @@ class NeteaseMiniPlayer {
         }
     }
     handleLocalFailure(song, generation) {
+        if (this.destroyed || generation !== this.loadGeneration) return;
+        if (this.temporary) {
+            this.pause();
+            this.showError('临时歌曲播放失败，请稍后重试');
+            return;
+        }
         this.localFailures.add(song.id);
         if (this.localFailures.size >= this.playlist.length) { this.pause(); return; }
         this.delay(async () => {
@@ -338,6 +451,7 @@ class NeteaseMiniPlayer {
         this.setupEnvListeners?.();
         this.bindEvents();
         this.setupAudioEvents();
+        let generation = this.loadGeneration;
         try {
             if (this.config.source === 'local') {
                 this.showError('请选择歌曲播放');
@@ -346,7 +460,8 @@ class NeteaseMiniPlayer {
                     await this.loadSingleSong(this.config.songId);
                 } else if (this.config.playlistId) {
                     await this.loadPlaylist(this.config.playlistId);
-                    this.playlist = [this.playlist[0]];
+                    if (this.destroyed) return;
+                    this.playlist = this.playlist.slice(0, 1);
                 }
             } else {
                 if (this.config.playlistId) {
@@ -355,8 +470,13 @@ class NeteaseMiniPlayer {
                     await this.loadSingleSong(this.config.songId);
                 }
             }
+            if (this.destroyed || this.temporary || generation !== this.loadGeneration) return;
             if (this.playlist.length > 0) {
-                await this.loadCurrentSong();
+                const loading = this.loadCurrentSong();
+                const songGeneration = this.loadGeneration;
+                generation = songGeneration;
+                await loading;
+                if (this.destroyed || this.temporary || songGeneration !== this.loadGeneration) return;
                 if (this.config.autoplay && !this.config.embed) {
                     this.audio.muted = true;
                     const originalVolume = this.volume;
@@ -366,14 +486,17 @@ class NeteaseMiniPlayer {
                     } catch (e) {
                         console.log('静音自动播放被拦截，转为交互后播放');
                     }
+                    if (this.destroyed || this.temporary || songGeneration !== this.loadGeneration) return;
                     const interactionEvents = ['click', 'touchstart', 'keydown', 'wheel', 'scroll'];
                     const enableAudio = () => {
+                        if (this.destroyed || this.temporary || songGeneration !== this.loadGeneration) return;
                         interactionEvents.forEach(event => {
                             document.removeEventListener(event, enableAudio);
                         });
                         this.audio.muted = false;
                         if (!this.isPlaying) {
                             this.play().then(() => {
+                                if (this.destroyed || this.temporary || songGeneration !== this.loadGeneration) return;
                                 this.audio.volume = 0;
                                 fadeIn();
                             }).catch(e => console.error('交互后播放失败:', e));
@@ -387,6 +510,10 @@ class NeteaseMiniPlayer {
                             const step = targetVol / 10;
                             const interval = 50;
                             const fadeTimer = this.repeat(() => {
+                                if (this.temporary || songGeneration !== this.loadGeneration) {
+                                    clearInterval(fadeTimer);
+                                    return;
+                                }
                                 currentVol += step;
                                 if (currentVol >= targetVol) {
                                     currentVol = targetVol;
@@ -414,6 +541,7 @@ class NeteaseMiniPlayer {
                 this.setMinimized(true);
             }
         } catch (error) {
+            if (this.destroyed || this.temporary || generation !== this.loadGeneration) return;
             console.error('播放器初始化失败:', error);
             this.showError('加载失败，请稍后重试');
         }
@@ -422,7 +550,7 @@ class NeteaseMiniPlayer {
         this.element.innerHTML = `
             <div class="player-main">
                 <div class="album-cover-container">
-                    <img class="album-cover" src="" alt="专辑封面">
+                    <img class="album-cover cover-placeholder" src="${COVER_PLACEHOLDER}" alt="专辑封面">
                     <div class="vinyl-overlay">
                         <div class="vinyl-center"></div>
                     </div>
@@ -519,7 +647,7 @@ class NeteaseMiniPlayer {
                 this.setMinimized(false, true);
                 return;
             }
-            if (this.config.source !== 'local' && this.currentSong && this.currentSong.id) {
+            if (!this.usesLocalMedia() && this.currentSong && this.currentSong.id) {
             const songUrl = `https://music.163.com/song?id=${this.currentSong.id}`;
             window.open(songUrl, '_blank', 'noopener,noreferrer');
             }
@@ -748,9 +876,15 @@ class NeteaseMiniPlayer {
     }
     setupAudioEvents() {
         this.listen(this.audio, 'loadedmetadata', () => {
+            if (!this.currentSong || this.audio.readyState < 1) return;
             this.duration = Number.isFinite(this.audio.duration) ? this.audio.duration : this.duration;
             this.endedGeneration = -1;
             this.updateTimeDisplay();
+            const position = this.restorePosition;
+            if (position?.generation === this.loadGeneration) {
+                this.restorePosition = null;
+                this.seek(position.time);
+            }
         });
         this.listen(this.audio, 'timeupdate', () => {
             this.currentTime = this.audio.currentTime;
@@ -759,16 +893,22 @@ class NeteaseMiniPlayer {
             this.updateTimeDisplay();
         });
         this.listen(this.audio, 'ended', async () => {
-            if (this.endedGeneration === this.loadGeneration) return;
+            if (!this.currentSong || !this.audio.ended || this.endedGeneration === this.loadGeneration) return;
             this.endedGeneration = this.loadGeneration;
+            if (this.temporary) {
+                if (!this.playlist.length) { this.pause(); return; }
+                try { await this.restorePlaylist({ autoplay: true }); } catch (_) { /* Error is shown by restorePlaylist. */ }
+                return;
+            }
             await this.nextSong();
         });
         this.listen(this.audio, 'error', async () => {
-            if (this.config.source === 'local') {
+            if (!this.currentSong || !this.audio.error) return;
+            if (this.usesLocalMedia()) {
                 const song = this.currentSong;
                 if (!song) return;
                 if (!this.localCompatibility && song.fallbackSrc) {
-                    await this.loadLocalSong(song, true);
+                    try { await this.loadLocalSong(song, true); } catch (_) { /* Error is shown by loadLocalSong. */ }
                 } else {
                     this.showError('播放失败，尝试下一首');
                     this.handleLocalFailure(song, this.loadGeneration);
@@ -776,7 +916,8 @@ class NeteaseMiniPlayer {
                 return;
             }
             this.showError('播放失败，尝试下一首');
-            this.delay(() => this.nextSong(), 1000);
+            const generation = this.loadGeneration;
+            this.delay(() => { if (this.isCurrentSourceLoad(generation)) void this.nextSong(); }, 1000);
         });
         this.listen(this.audio, 'canplay', () => {
             if (this.isPlaying && this.audio.paused) this.audio.play().catch(() => {});
@@ -786,6 +927,7 @@ class NeteaseMiniPlayer {
     }
     async apiRequest(endpoint, params = {}) {
         if (this.destroyed || this.config.source === 'local') throw new DOMException('已取消', 'AbortError');
+        if (this.temporary) throw new DOMException('已取消', 'AbortError');
         const baseUrl = 'https://api.hypcvgm.top/NeteaseMiniPlayer/nmp.php';
         const queryString = new URLSearchParams(params).toString();
         const url = `${baseUrl}${endpoint}${queryString ? '?' + queryString : ''}`;
@@ -794,7 +936,7 @@ class NeteaseMiniPlayer {
         try {
             const response = await fetch(url, { signal: controller.signal });
             const data = await response.json();
-            if (this.destroyed) throw new DOMException('已取消', 'AbortError');
+            if (this.destroyed || controller.signal.aborted) throw new DOMException('已取消', 'AbortError');
             if (data.code !== 200) {
                 throw new Error(`API错误: ${data.code}`);
             }
@@ -878,34 +1020,96 @@ class NeteaseMiniPlayer {
                 };
             }
         }
+        if (this.destroyed || this.config.source === 'local') return;
         this.playlist = [songData];
     }
     async loadCurrentSong() {
-        if (this.destroyed || this.playlist.length === 0) return;
+        if (this.destroyed) return false;
+        this.temporary = null;
+        this.restorePosition = null;
+        if (!this.playlist[this.currentIndex]) {
+            ++this.loadGeneration;
+            this.mediaRequest?.abort();
+            this.pause();
+            this.audio.removeAttribute('src');
+            this.audio.load();
+            this.currentSong = null;
+            this.lyrics = [];
+            this.plainLyrics = '';
+            this.currentTime = 0;
+            this.duration = 0;
+            this.showError('请选择歌曲播放');
+            this.updatePlaylistDisplay();
+            this.updateProgress();
+            this.updateTimeDisplay();
+            return false;
+        }
         if (this.config.source === 'local') return this.loadLocalSong(this.playlist[this.currentIndex]);
-        
+        const generation = ++this.loadGeneration;
+        ++this.playAttempt;
+        this.mediaRequest?.abort();
+        this.audio.pause();
+        this.audio.removeAttribute('src');
+        this.audio.load();
+        this.lyrics = [];
+        this.plainLyrics = '';
+        this.currentLyricIndex = -1;
+        this.currentTime = 0;
         if (this.showLyrics) {
             this.elements.lyricLine.textContent = '♪ 加载歌词中... ♪';
             this.elements.lyricTranslation.style.display = 'none';
             this.elements.lyricLine.classList.remove('current', 'scrolling');
             this.elements.lyricTranslation.classList.remove('current', 'scrolling');
-            this.lyrics = [];
-            this.currentLyricIndex = -1;
         }
-        
         const song = this.playlist[this.currentIndex];
         this.currentSong = song;
+        this.duration = song.duration / 1000;
         this.updateSongInfo(song);
-        if (song.picUrl) {
-            this.elements.albumCover.src = song.picUrl;
-        }
-        await this.loadSongUrl(song.id);
-        if (this.showLyrics) {
-            await this.loadLyrics(song.id);
-        }
+        this.updatePlaylistDisplay();
+        await this.loadSongUrl(song.id, generation);
+        if (!this.isCurrentSourceLoad(generation)) return false;
+        if (this.showLyrics) await this.loadLyrics(song.id, generation);
+        return this.isCurrentSourceLoad(generation);
+    }
+    updateCover(cover, source) {
+        if (!cover) return;
+        const previous = coverRequests.get(cover);
+        if (previous) previous.onload = previous.onerror = null;
+        coverRequests.delete(cover);
+        cover.onerror = null;
+        cover.classList.add('cover-placeholder');
+        cover.src = COVER_PLACEHOLDER;
+        if (this.destroyed || typeof source !== 'string' || !source.trim()) return;
+        let url;
+        try {
+            url = new URL(source, window.location.href);
+            if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+        } catch { return; }
+        // Each request has its own event target: queued events from an old song
+        // cannot be mistaken for the current image's load/error events.
+        const request = document.createElement('img');
+        coverRequests.set(cover, request);
+        const settle = loaded => {
+            if (coverRequests.get(cover) !== request) return;
+            request.onload = request.onerror = null;
+            coverRequests.delete(cover);
+            if (this.destroyed || !loaded || !request.naturalWidth) return;
+            cover.onerror = () => {
+                if (this.destroyed || cover.src !== url.href || !cover.complete || cover.naturalWidth) return;
+                cover.onerror = null;
+                cover.classList.add('cover-placeholder');
+                cover.src = COVER_PLACEHOLDER;
+            };
+            cover.src = url.href;
+            cover.classList.remove('cover-placeholder');
+        };
+        request.onload = () => settle(true);
+        request.onerror = () => settle(false);
+        request.src = url.href;
     }
     updateSongInfo(song) {
         if (!song) return;
+        this.updateCover(this.elements.albumCover, song.picUrl);
         this.elements.songTitle.textContent = song.name || '未知歌曲';
         this.elements.songArtist.textContent = song.artists || '未知艺术家';
         this.elements.songArtist.removeAttribute('title');
@@ -963,7 +1167,8 @@ class NeteaseMiniPlayer {
         document.body.removeChild(tempElement);
         return result + (result !== artistText ? '...' : '');
     }
-    async loadSongUrl(songId) {
+    async loadSongUrl(songId, generation = this.loadGeneration) {
+        if (!this.isCurrentSourceLoad(generation)) return;
         const cacheKey = this.getCacheKey('song_url', songId);
         let urlData = this.getCache(cacheKey);
         if (!urlData) {
@@ -977,6 +1182,7 @@ class NeteaseMiniPlayer {
                     this.setCache(cacheKey, urlData, 30 * 60 * 1000);
                 }
             } catch (error) {
+                if (!this.isCurrentSourceLoad(generation)) return;
                 console.error('获取音频URL失败:', error);
                 try {
                     const fallbackResponse = await this.apiRequest('/song/url/v1', { 
@@ -992,6 +1198,7 @@ class NeteaseMiniPlayer {
             }
         }
         if (this.destroyed || this.config.source === 'local' || String(this.currentSong?.id) !== String(songId)) return;
+        if (!this.isCurrentSourceLoad(generation)) return;
         if (urlData && urlData.url) {
             const httpsUrl = this.ensureHttps(urlData.url);
             console.log('设置音频源:', httpsUrl);
@@ -1010,7 +1217,8 @@ class NeteaseMiniPlayer {
         }
         return url;
     }
-    async loadLyrics(songId) {
+    async loadLyrics(songId, generation = this.loadGeneration) {
+        if (!this.isCurrentSourceLoad(generation)) return;
         const cacheKey = this.getCacheKey('lyric', songId);
         let lyricData = this.getCache(cacheKey);
         if (!lyricData) {
@@ -1019,12 +1227,13 @@ class NeteaseMiniPlayer {
                 lyricData = response;
                 this.setCache(cacheKey, lyricData, 60 * 60 * 1000);
             } catch (error) {
+                if (!this.isCurrentSourceLoad(generation)) return;
                 console.error('获取歌词失败:', error);
                 this.lyrics = [];
                 return;
             }
         }
-        if (this.destroyed || this.config.source === 'local' || String(this.currentSong?.id) !== String(songId)) return;
+        if (!this.isCurrentSourceLoad(generation)) return;
         this.parseLyrics(lyricData);
     }
     parseLyrics(lyricData) {
@@ -1086,19 +1295,24 @@ class NeteaseMiniPlayer {
         }
     }
     async play() {
-        if (this.destroyed) return;
-        if (this.config.source === 'local' && !this.currentSong) { this.pendingPlay = true; return; }
+        if (this.destroyed) return false;
+        if (this.usesLocalMedia() && !this.currentSong) { this.pendingPlay = true; return false; }
+        const generation = this.loadGeneration;
+        const attempt = ++this.playAttempt;
         GlobalAudioManager.setCurrent(this);
         try {
             await this.audio.play();
-            if (this.destroyed) { this.audio.pause(); return; }
+            if (this.destroyed) { this.audio.pause(); return false; }
+            if (generation !== this.loadGeneration || attempt !== this.playAttempt) return false;
             this.pendingPlay = false;
             this.isPlaying = true;
             this.elements.playIcon.style.display = 'none';
             this.elements.pauseIcon.style.display = 'inline';
             this.elements.albumCover.classList.add('playing');
             this.element.classList.add('player-playing');
+            return true;
         } catch (error) {
+            if (this.destroyed || generation !== this.loadGeneration || attempt !== this.playAttempt) return false;
             if (error.name === 'NotAllowedError') {
                 console.warn('自动播放被拦截 (NotAllowedError)');
                 this.isPlaying = false;
@@ -1106,9 +1320,12 @@ class NeteaseMiniPlayer {
             }
             console.error('播放失败:', error);
             this.showError('播放失败');
+            if (this.temporary) throw error;
+            return false;
         }
     }
     pause() {
+        ++this.playAttempt;
         this.pendingPlay = false;
         this.audio.pause();
         this.isPlaying = false;
@@ -1118,13 +1335,19 @@ class NeteaseMiniPlayer {
         this.element.classList.remove('player-playing');
     }
     async previousSong() {
-        if (this.destroyed || this.playlist.length <= 1) return;
+        if (this.destroyed) return;
+        if (this.temporary) return this.restorePlaylist();
+        if (this.playlist.length <= 1) return;
         this.currentIndex = this.currentIndex > 0 ? this.currentIndex - 1 : this.playlist.length - 1;
-        await this.loadCurrentSong();
-        if (this.config.source !== 'local' && this.isPlaying && !this.destroyed) await this.play();
+        const loading = this.loadCurrentSong();
+        const generation = this.loadGeneration;
+        await loading;
+        if (this.isCurrentSourceLoad(generation) && this.isPlaying) await this.play();
     }
     async nextSong() {
-        if (this.destroyed || !this.playlist.length) return;
+        if (this.destroyed) return;
+        if (this.temporary) return this.restorePlaylist();
+        if (!this.playlist.length) return;
     const wasPlaying = this.isPlaying;
         if (this.playlist.length <= 1) {
             if (this.playMode === 'single') {
@@ -1159,12 +1382,16 @@ class NeteaseMiniPlayer {
         }
     
         this.currentIndex = newIndex;
-        await this.loadCurrentSong();
+        const loading = this.loadCurrentSong();
+        const generation = this.loadGeneration;
+        await loading;
+        if (this.destroyed || this.temporary || generation !== this.loadGeneration) return;
         
         this.updatePlaylistDisplay();
         
         if (wasPlaying && this.config.source !== 'local') {
             this.delay(async () => {
+                if (!this.isCurrentSourceLoad(generation)) return;
                 try {
                     await this.play();
                 } catch (error) {
@@ -1174,11 +1401,9 @@ class NeteaseMiniPlayer {
         }
     }
     updateProgress() {
-        if (this.duration > 0) {
-            const progress = (this.currentTime / this.duration) * 100;
-            this.elements.progressBar.style.width = `${progress}%`;
-            this.elements.progressContainer.setAttribute('aria-valuenow', String(Math.round(progress)));
-        }
+        const progress = this.duration > 0 ? (this.currentTime / this.duration) * 100 : 0;
+        this.elements.progressBar.style.width = `${progress}%`;
+        this.elements.progressContainer.setAttribute('aria-valuenow', String(Math.round(progress)));
     }
     updateTimeDisplay() {
         const formatTime = (time) => {
@@ -1207,11 +1432,12 @@ class NeteaseMiniPlayer {
             if (newIndex >= 0 && newIndex < this.lyrics.length) {
                 const lyric = this.lyrics[newIndex];
                 const lyricText = lyric.text || '♪';
+                const generation = this.loadGeneration;
             
                 this.elements.lyricLine.classList.remove('current');
             
                 requestAnimationFrame(() => {
-                    if (this.destroyed) return;
+                    if (this.destroyed || generation !== this.loadGeneration || this.lyrics[this.currentLyricIndex] !== lyric) return;
                     this.elements.lyricLine.textContent = lyricText;
                     this.checkLyricScrolling(this.elements.lyricLine, lyricText);
             
@@ -1222,6 +1448,7 @@ class NeteaseMiniPlayer {
                         this.elements.lyricTranslation.style.display = 'block';
                         this.elements.lyricTranslation.classList.remove('current'); 
                         requestAnimationFrame(() => {
+                            if (this.destroyed || generation !== this.loadGeneration || this.lyrics[this.currentLyricIndex] !== lyric) return;
                             this.elements.lyricTranslation.classList.add('current'); 
                         });
                     } else {
@@ -1232,6 +1459,7 @@ class NeteaseMiniPlayer {
             
                 this.elements.lyricsContainer.classList.add('switching');
                 this.delay(() => {
+                    if (generation !== this.loadGeneration) return;
                     this.elements.lyricsContainer.classList.remove('switching');
                 }, 500);
                 if (lyric.translation) {
@@ -1276,7 +1504,7 @@ class NeteaseMiniPlayer {
         content.replaceChildren();
         this.playlist.forEach((song, index) => {
             const item = document.createElement('div');
-            item.className = `playlist-item ${index === this.currentIndex ? 'active' : ''}`;
+            item.className = `playlist-item ${!this.temporary && index === this.currentIndex ? 'active' : ''}`;
             item.dataset.index = String(index);
             item.tabIndex = 0;
             item.setAttribute('role', 'button');
@@ -1286,12 +1514,7 @@ class NeteaseMiniPlayer {
             const cover = document.createElement('img');
             cover.className = 'playlist-item-cover';
             cover.alt = '专辑封面';
-            if (song.picUrl) {
-                try {
-                    const url = new URL(song.picUrl, window.location.href);
-                    if (url.protocol === 'http:' || url.protocol === 'https:') cover.src = url.href;
-                } catch {}
-            }
+            this.updateCover(cover, song.picUrl);
             const info = document.createElement('div');
             info.className = 'playlist-item-info';
             const name = document.createElement('div');
@@ -1303,13 +1526,7 @@ class NeteaseMiniPlayer {
             info.append(name, artist);
             item.append(number, cover, info);
             const activate = async () => {
-                if (this.config.source === 'local') await this.playIndex(index);
-                else if (index !== this.currentIndex) {
-                    this.currentIndex = index;
-                    await this.loadCurrentSong();
-                    if (this.isPlaying && !this.destroyed) await this.play();
-                    this.updatePlaylistDisplay();
-                }
+                if (this.config.source === 'local' || this.temporary || index !== this.currentIndex) await this.playIndex(index);
                 this.togglePlaylist(false);
             };
             item.onclick = activate;
@@ -1340,7 +1557,7 @@ class NeteaseMiniPlayer {
         this.showLyrics = !this.showLyrics;
         this.elements.lyricsContainer.classList.toggle('hidden', !this.showLyrics);
         this.elements.lyricsBtn.classList.toggle('active', this.showLyrics);
-        if (this.showLyrics && this.config.source === 'local' && this.currentSong && this.mediaRequest) {
+        if (this.showLyrics && this.usesLocalMedia() && this.currentSong && this.mediaRequest) {
             void this.loadLocalLyrics(this.currentSong, this.mediaRequest, this.loadGeneration);
         }
     }

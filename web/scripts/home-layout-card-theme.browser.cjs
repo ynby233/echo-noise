@@ -1,6 +1,5 @@
 // Run against the generated homepage served at TEST_BASE_URL.
 const assert = require('node:assert/strict')
-const path = require('node:path')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 
 const content = [
@@ -13,11 +12,6 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' })
-    const vditor = path.dirname(require.resolve('vditor/package.json'))
-    await page.route('**/vditor@*/dist/**', route => {
-      const resource = new URL(route.request().url()).pathname.split('/dist/').pop()
-      return route.fulfill({ path: path.join(vditor, 'dist', resource) })
-    })
     await page.route('**/api/**', route => {
       const pathname = new URL(route.request().url()).pathname
       if (pathname.endsWith('/setup/status')) return route.fulfill({ status: 404, json: {} })
@@ -47,7 +41,7 @@ async function main() {
       await page.getByRole('button', { name: current, exact: true }).click()
       await page.locator(`.layout-container.${nextGrid}`).waitFor()
       assert.deepEqual(await colors(), dark, `${current}: card backgrounds changed`)
-      assert.ok(await preview.evaluate(el => el.matches('.theme-dark.vditor-reset')), `${current}: preview lost its rendering classes`)
+      assert.ok(await preview.evaluate(el => el.matches('.markdown-preview.theme-dark')), `${current}: preview lost its rendering classes`)
     }
     await page.getByRole('button', { name: '切换亮暗' }).click()
     await page.locator('[data-msg-id="1"] .markdown-preview.theme-light').waitFor()

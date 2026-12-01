@@ -13,7 +13,7 @@ cd web
 npm run dev -- --port 3000
 ```
 
-浏览器访问 `http://localhost:3000`。`npm run dev` 会先执行 `nuxt cleanup`；`predev` 会应用 Vditor 任务列表补丁。开发模式的 API 固定使用 `/api`，Vite/Nitro 将 `/api`、`/rss`、`/manifest.json`、`/manifest.webmanifest` 代理到 `http://localhost:1314`。开发代理不自动覆盖其他媒体路径，涉及本地媒体时需核对返回 URL 和同源路由。
+浏览器访问 `http://localhost:3000`。`npm run dev` 会先执行 `nuxt cleanup`。开发模式的 API 固定使用 `/api`，Vite/Nitro 将 `/api`、`/rss`、`/manifest.json`、`/manifest.webmanifest` 代理到 `http://localhost:1314`。开发代理不自动覆盖其他媒体路径，涉及本地媒体时需核对返回 URL 和同源路由。
 
 `devServer.host` 为 `0.0.0.0`，需要仅本机访问时可附加 `--host 127.0.0.1`。开发模式不启用 PWA service worker。
 
@@ -36,7 +36,7 @@ npm run generate
 - `pages/index.vue`：首页壳及视图编排；`utils/async-feature.ts` 等负责按需加载与失败恢复。
 - `components/index/StatusPanel.vue`：后台导航和共享授权上下文；`components/admin/sections/registry.ts` 映射异步板块。
 - `config/admin-section-capabilities.json`、`utils/admin-section-access.ts`：后台入口能力规则；后端仍须独立鉴权。
-- `components/index/VditorEditor.vue`、`utils/editor-dom-session.ts`：编辑器与 DOM 生命周期。
+- `components/index/NoteEditor.vue` 使用 Nuxt UI 的 TipTap 编辑器处理 Markdown 草稿、选区和附件插入。
 - `service-worker/sw.ts`、`plugins/pwa.client.ts`：PWA 缓存、注册和升级逻辑。
 
 PWA 使用 `injectManifest` 和提示式更新，manifest 由后端提供。新构建和旧 service worker 并存时，应检查更新提示、旧 chunk 恢复与离线行为；不能仅凭生成命令成功判断旧客户端已升级。

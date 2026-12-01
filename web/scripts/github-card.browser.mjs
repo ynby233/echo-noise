@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { build } from 'esbuild'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
@@ -11,16 +11,18 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await page.setContent('<main></main>')
-  await page.addScriptTag({ path: fileURLToPath(new URL('../node_modules/vditor/dist/js/lute/lute.min.js', import.meta.url)) })
-  const source = await readFile(new URL('../utils/github-card.ts', import.meta.url), 'utf8')
   const renderer = await readFile(new URL('../components/index/MarkdownRenderer.vue', import.meta.url), 'utf8')
   const css = renderer.split('<style>')[1].split('</style>')[0]
-  await page.addStyleTag({content: css + '\n.vditor-reset svg {width:auto;height:auto} '})
-  const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
-  const result = await page.evaluate(async js => {
-    const { enhanceGitHubCards } = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(js))
+  await page.addStyleTag({ content: css })
+  const bundle = await build({
+    stdin: { resolveDir: fileURLToPath(new URL('../', import.meta.url)), contents: `export { renderMarkdown } from './utils/markdown-renderer-engine.ts'; export { enhanceGitHubCards } from './utils/github-card.ts'` },
+    bundle: true, write: false, format: 'iife', globalName: 'fixture', platform: 'browser',
+  })
+  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  const result = await page.evaluate(async () => {
+    const { renderMarkdown, enhanceGitHubCards } = window.fixture
+    const render = markdown => renderMarkdown(markdown, { theme: 'light', enableLineNumbers: false })
     const url = 'https://github.com/AlkaidLab/foundation-sunshine'
-    const lute = window.Lute.New()
     const inputs = [url, `正文前 ${url} 正文后`, `| 仓库 | 混排 |\n| --- | --- |\n| ${url} | 你好<br>${url}<br>结尾 |`,
       `<table><tr><td>${url}</td><td>你好 ${url}<br>结尾</td></tr></table>`,
       `普通文字 [项目](${url}) 后文\n\n| 仓库 |\n| --- |\n| [项目](${url}) |`,
@@ -31,11 +33,11 @@ try {
     window.fetch = async () => { calls++; return response }
     const roots = inputs.map(markdown => {
       const root = document.createElement('section')
-      root.innerHTML = lute.Md2HTML(markdown)
+      root.innerHTML = render(markdown)
       document.querySelector('main').append(root)
       return root
     })
-    roots.forEach(root => {root.className = 'markdown-preview vditor-reset'})
+    roots.forEach(root => {root.className = 'markdown-preview'})
     const tasks = roots.map(root => enhanceGitHubCards(root))
     const before = roots.map(root => ({ cards: root.querySelectorAll('.github-card').length, links: root.querySelectorAll('.github-card-title').length }))
     const clone = roots[2].cloneNode(true)
@@ -47,7 +49,7 @@ try {
     const results = roots.map(root => ({ cards: root.querySelectorAll('.github-card').length, loaded: root.querySelectorAll('.github-card-loaded').length, tableCards: root.querySelectorAll('td .github-card').length, text: root.textContent, unsafeImages: root.querySelectorAll('.github-card-title img').length }))
     window.fetch = async () => { throw Error('offline') }
     const failure = document.createElement('section')
-    failure.innerHTML = lute.Md2HTML('https://github.com/example/unavailable')
+    failure.innerHTML = render('https://github.com/example/unavailable')
     document.body.append(failure)
     await enhanceGitHubCards(failure)
     const retryClone = failure.cloneNode(true)
@@ -57,12 +59,12 @@ try {
     return { badgeWidths, before, results, calls, cloneLoaded: clone.querySelectorAll('.github-card-loaded').length,
       failedLink: failure.querySelector('.github-card-title')?.href, failedLoading: failure.querySelectorAll('.github-card-loading').length,
       retryLoaded: retryClone.querySelectorAll('.github-card-loaded').length }
-  }, js)
+  })
   assert.deepEqual(result.before.map(r => r.cards), [1, 1, 2, 2, 2, 0, 0])
   assert.deepEqual(result.before.map(r => r.links), [1, 1, 2, 2, 2, 0, 0], 'usable cards exist before the API responds')
   assert.deepEqual(result.results.map(r => r.loaded), [1, 1, 2, 2, 2, 0, 0])
   assert.deepEqual(result.results.map(r => r.tableCards), [0, 0, 2, 2, 1, 0, 0])
-  assert(result.badgeWidths.every(width=>width===20), 'Vditor SVG styles must not enlarge GitHub badge')
+  assert(result.badgeWidths.every(width=>width===20), 'GitHub badges retain their compact size')
   assert.equal(result.calls, 1, 'duplicate cards share one request')
   assert.equal(result.cloneLoaded, 2, 'expanded table cloned during loading finishes independently')
   assert.equal(result.results.reduce((n, r) => n + r.unsafeImages, 0), 0, 'API text cannot inject HTML')

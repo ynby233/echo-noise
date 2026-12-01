@@ -49,8 +49,8 @@ function renderCode(source: string, language: string, options: MarkdownRenderOpt
   // The existing stylesheet numbers these empty rows with CSS counters. Keep
   // them outside the highlighted spans so copying code preserves its text.
   const lines = source ? source.replace(/\n$/, '').split('\n').length : 0
-  const rows = `<span class="vditor-linenumber__rows" aria-hidden="true">${'<span></span>'.repeat(lines)}</span>`
-  const numbering = options.enableLineNumbers ? ' vditor-linenumber' : ''
+  const rows = `<span class="markdown-code-line-numbers" aria-hidden="true">${'<span></span>'.repeat(lines)}</span>`
+  const numbering = options.enableLineNumbers ? ' markdown-code-numbered' : ''
   const copy = '<button type="button" class="markdown-copy-code" aria-label="复制代码">复制</button>'
   return `<pre data-code-theme="${options.theme}">${copy}<code class="${languageClass}hljs${numbering}">${body}${options.enableLineNumbers ? rows : ''}</code></pre>\n`
 }
@@ -86,9 +86,9 @@ md.core.ruler.after('linkify', 'preview-markup', state => {
       ids.add(id)
       token.attrSet('id', id)
     } else if (token.type === 'list_item_open' && token.attrGet('class') === 'task-list-item') {
-      token.attrJoin('class', 'vditor-task')
+      token.attrJoin('class', 'markdown-task-list-item')
       const checkbox = state.tokens[index + 2].children?.[0]
-      if (checkbox?.content.includes(' checked=""')) token.attrJoin('class', 'vditor-task--done')
+      if (checkbox?.content.includes(' checked=""')) token.attrJoin('class', 'is-task-checked')
     } else if (token.type === 'th_open' || token.type === 'td_open') {
       const style = token.attrIndex('style')
       if (style >= 0 && token.attrs) {

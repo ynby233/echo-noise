@@ -43,7 +43,7 @@
 | `web/components/admin/sections/registry.ts` | 稳定 section key 到异步组件的唯一映射；不要在 loader 内发请求。 |
 | `web/components/admin/sections/AdminSectionHost.vue` | section 加载、失败提示、重试和过期结果丢弃；各 section 自己负责数据、校验和清理。 |
 | `web/components/admin/sections/config-draft.ts` | section 切换时保留普通表单值，不缓存全部重量组件；账号变化会隔离草稿和迟到请求。 |
-| `web/components/index/VditorEditor.vue` | Vditor 配置、主题和组件生命周期编排。DOM 输入、选区、表格与附件状态在 `web/utils/editor-dom-session.ts`。 |
+| `web/components/index/NoteEditor.vue` | Nuxt UI 的 TipTap 编辑器，管理 Markdown 草稿、选区与附件插入。 |
 | `web/components/index/MarkdownRenderer.vue` | Markdown 预览编排。媒体、附件、表格、任务列表增强模块均遵守 `mount/update/dispose`，替换根节点前先清理。 |
 | `web/components/index/MessageList.vue` | 列表分页、稳定 item identity 和权限操作编排；编辑弹窗、媒体、互动、定位和菜单状态由对应模块负责。 |
 | `web/utils/async-feature.ts`、`retryable-module.ts`、`module-recovery.ts` | 懒加载占位、CSS/JS 重试及构建生成的同源恢复图。不要缓存 rejected Promise；恢复图再次失败时只能提示安全刷新。 |
@@ -76,7 +76,7 @@
 
 1. 首页或后台壳先渲染稳定占位，用户打开功能后才请求对应 chunk。
 2. CSS 失败可再次加载；同源 JS 失败使用构建时生成的恢复图。恢复图也失败时发出刷新提示，避免无限重试浏览器已缓存的失败模块。
-3. Vditor 根节点就绪后依次 mount 生命周期与 DOM session；内容替换后 update；组件卸载或根节点更换前 dispose。
+3. 编辑器就绪后由 ProseMirror 事务更新文档和选区，上传返回时重新定位插入位置。
 4. 表格附件的完整 Markdown 源是原子单元，界面可截断文件名但不能按可见文本拆分 URL；发布和重新展开必须保留原字节。
 
 ## 4. 修改联动表
@@ -89,7 +89,7 @@
 | 通知可见性或类型 | 资格过滤、占位语义、total/unread、排序分页、页面 hydrate、跳转目标和前端通知中心。 |
 | 后台 section | `StatusPanel` 菜单/key、`registry.ts` loader、能力可见性、section 自有读写、草稿切换及失败重试。 |
 | 首页重量功能 | 触发条件、`asyncFeature`、失败重试、草稿/返回状态、PWA chunk 更新和冷/暖缓存请求证据。 |
-| 编辑器 DOM 行为 | `VditorEditor`、`editor-dom-session`、表格/附件工具、IME/撤销、mount/dispose 和发布后的 Markdown 字节。 |
+| 编辑器 DOM 行为 | `NoteEditor`、表格和附件扩展、输入法、撤销及发布后的 Markdown 字节。 |
 | 正文增强 | `MarkdownRenderer` 及对应 rendered-* 模块、重复 update 幂等、异步过期保护和 dispose。 |
 | 消息条目交互 | `MessageList`、编辑 dialog、权限、key identity、定位、互动计数、媒体和滚动锚点。 |
 
@@ -152,9 +152,8 @@ npm run generate
 
 ```powershell
 node scripts/admin-section-state.test.mjs
-node scripts/editor-dom-session.test.mjs
+node scripts/note-editor-markdown.test.mjs
 node scripts/rendered-table-enhancer.test.mjs
-node scripts/sticky-editor-toolbar.test.mjs
 ```
 
 跨域、真实浏览器加载失败、缓存或布局问题不能只靠源码文本测试。使用本地隔离服务和真实页面复现，记录冷/暖缓存、请求资源、控制台错误和目标交互；测试结束只停止自己启动的进程。完整回归再运行 `go test ./...`、`go vet ./...`、Linux amd64/arm64 编译及实际浏览器检查。`internal/services` 在当前项目可能运行超过一分钟，应给足超时；固定端口失败先查占用，不结束其他有效进程。

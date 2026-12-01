@@ -72,7 +72,7 @@ let inputCount = 0
 textarea.addEventListener('input', event => { model = textarea.value; inputCount++; assert.equal(event.bubbles, true) })
 const caret = captureCommonTagSelection(textarea)
 const target = narrowCommonTagSelection(caret, findCommonTagTrigger(caret.prefix))
-assert.equal(insertCommonTagText(target, commonTagInsertion('工作', target.before, target.after), () => assert.fail('textarea must not call Vditor')), true)
+assert.equal(insertCommonTagText(target, commonTagInsertion('工作', target.before, target.after), () => assert.fail('textarea must not call the editor')), true)
 assert.equal(model, '前文 #工作 后文', 'a real input event must update the v-model consumer')
 assert.equal(textarea.selectionStart, 6)
 assert.equal(textarea.selectionEnd, 6)
@@ -85,7 +85,7 @@ const readonly = new Textarea('不变', 1)
 readonly.readOnly = true
 assert.equal(insertCommonTagText(captureCommonTagSelection(readonly), '#工作 '), false)
 
-// Small DOM range double: checks the public Vditor insertion path, including
+// Small DOM range double: checks the public the editor insertion path, including
 // prefixes split across text nodes and ranges surviving a render with new nodes.
 const root = {
   tagName: 'PRE', nodeType: 1, isConnected: true,
@@ -126,9 +126,9 @@ assert.equal(insertCommonTagText(domTarget, commonTagInsertion('工作', domTarg
   inserted = text
 }), true)
 assert.equal(inserted, '#工作')
-assert.equal(root.textContent, '前文 #工 后文', 'Vditor owns its DOM changes')
+assert.equal(root.textContent, '前文 #工 后文', 'the editor owns its DOM changes')
 root.nodes = [{ nodeType: 3, textContent: '前文 #工 后文' }]
-assert.equal(restoreCommonTagRange(domTarget).toString(), '#工', 'restore offsets after Vditor replaces text nodes')
+assert.equal(restoreCommonTagRange(domTarget).toString(), '#工', 'restore offsets after the editor replaces text nodes')
 root.nodes[0].textContent = '已切换草稿'
 assert.equal(restoreCommonTagRange(domTarget), null)
 

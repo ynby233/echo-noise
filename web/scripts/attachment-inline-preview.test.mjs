@@ -1,4 +1,3 @@
-import { readEditorSource } from './editor-source.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -10,7 +9,6 @@ const renderer = [
   await readFile(join(webRoot, 'components/index/MarkdownRenderer.vue'), 'utf8'),
   await readFile(join(webRoot, 'utils/rendered-attachment.ts'), 'utf8'),
 ].join('\n')
-const editor = readEditorSource()
 const previewPolicy = await readFile(join(webRoot, 'utils/attachment-preview.ts'), 'utf8')
 const attachmentSecurity = await readFile(join(repoRoot, 'internal/controllers/attachment_security.go'), 'utf8')
 
@@ -61,30 +59,10 @@ for (const url of ['/api/files/page.html', '/api/files/vector.svg', '/api/files/
   assert.ok(!previewPattern.test(url), `${url} must keep the download action`)
 }
 
-assert.ok(
-  /import \{ isBrowserPreviewableAttachmentUrl \} from ['"](?:~\/utils\/|\.\/)attachment-preview['"]/.test(renderer) &&
-    editor.includes("import { isBrowserPreviewableAttachmentUrl } from './attachment-preview'") &&
-    !renderer.includes('const browserPreviewableAttachmentUrl') &&
-    !editor.includes('const browserPreviewableAttachmentUrl'),
-  'published notes and the editor must share one preview policy instead of drifting local extension lists',
-)
-
 assert.match(
   renderer,
   /const canPreview = isBrowserPreviewableAttachmentUrl\(url\)[\s\S]*?target="_blank" rel="noopener noreferrer"[\s\S]*?download="\$\{safeName\}"/,
   'previewable files must open in a new tab while the rest keep the download attribute',
-)
-
-assert.match(
-  editor,
-  /if \(isBrowserPreviewableAttachmentUrl\(info\.url\)\) \{\s*\n\s*window\.open\(info\.url, '_blank', 'noopener,noreferrer'\)/,
-  'the editor must use the shared policy when deciding whether to open a file attachment',
-)
-
-assert.match(
-  editor,
-  /const link = document\.createElement\('a'\)[\s\S]*?link\.download = info\.name \|\| '附件'[\s\S]*?link\.click\(\)[\s\S]*?link\.remove\(\)/,
-  'the editor must fall back to a real download for attachment types that are not safe to preview',
 )
 
 assert.match(

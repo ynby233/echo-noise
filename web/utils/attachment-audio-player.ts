@@ -404,7 +404,7 @@ const mountAudioPlayer = (root: HTMLElement) => {
     })
   }
   const playerUsesDarkTheme = () => document.documentElement.classList.contains('dark')
-    || !!root.closest('.theme-dark, .vditor--dark, .is-dark')
+    || !!root.closest('.theme-dark, .is-dark')
   const positionSpeedMenu = () => {
     if (!speedMenuOpen) return
     positionFloatingMenu(speedTrigger, speedMenu, speedMenuStyle, 50, 'above-right')
@@ -593,7 +593,7 @@ let activeAttachmentAudioPopover: ActiveAttachmentAudioPopover | null = null
 
 const attachmentAudioPopoverUsesDarkTheme = (anchor: HTMLElement) => (
   document.documentElement.classList.contains('dark')
-  || !!anchor.closest('.theme-dark, .vditor--dark, .is-dark, .editor-table-expand-overlay.is-dark, .rendered-table-expand-overlay.is-dark')
+  || !!anchor.closest('.theme-dark, .is-dark')
 )
 
 const positionAttachmentAudioPopover = (state: ActiveAttachmentAudioPopover) => {
@@ -696,7 +696,7 @@ export const toggleAttachmentAudioPopover = (
     const target = event.target as Node | null
     if (!target || state.anchor.contains(target) || state.popover.contains(target)) return
     if (target instanceof Element && target.closest(
-      '.editor-table-expand-row-resize-handle, .editor-table-expand-column-resize-handle, .rendered-table-expand-row-resize-handle, .rendered-table-expand-column-resize-handle',
+      '.rendered-table-expand-row-resize-handle, .rendered-table-expand-column-resize-handle',
     )) return
     closeAttachmentAudioPopover()
   }

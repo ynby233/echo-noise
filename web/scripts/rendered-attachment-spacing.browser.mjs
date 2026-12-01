@@ -10,10 +10,10 @@ import { build } from 'esbuild'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const webRoot = fileURLToPath(new URL('../', import.meta.url))
-const [bundle, renderer, spacing, audioCss, vditorCss] = await Promise.all([
+const [bundle, renderer, spacing, audioCss] = await Promise.all([
   build({
     stdin: {
-      contents: `export * from './utils/rendered-attachment.ts'; export * from './utils/markdown-blank-lines.ts'; export { buildAttachmentAudioMarkdown, enhanceAttachmentAudioPlayers, destroyAttachmentAudioPlayers } from './utils/attachment-audio-player.ts'; export { enhanceNoteMusicLinks } from './utils/rendered-note-music.ts';`,
+      contents: `export { renderMarkdown } from './utils/markdown-renderer-engine.ts'; export * from './utils/rendered-attachment.ts'; export * from './utils/markdown-blank-lines.ts'; export { buildAttachmentAudioPlaceholderHtml, buildAttachmentAudioMarkdown, enhanceAttachmentAudioPlayers, destroyAttachmentAudioPlayers } from './utils/attachment-audio-player.ts'; export { enhanceNoteMusicLinks } from './utils/rendered-note-music.ts';`,
       resolveDir: webRoot,
       loader: 'ts',
     },
@@ -22,7 +22,6 @@ const [bundle, renderer, spacing, audioCss, vditorCss] = await Promise.all([
   readFile(new URL('../components/index/MarkdownRenderer.vue', import.meta.url), 'utf8'),
   readFile(new URL('../assets/css/markdown-line-spacing.css', import.meta.url), 'utf8'),
   readFile(new URL('../assets/css/attachment-audio-player.css', import.meta.url), 'utf8'),
-  readFile(new URL('../node_modules/vditor/dist/index.css', import.meta.url), 'utf8'),
 ])
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined })
 try {
@@ -30,13 +29,10 @@ try {
   await page.route('**/api/**', route => route.abort())
   await page.setContent('<main></main>')
   // Nuxt global styles load before the component styles. Keep that cascade here.
-  await page.addStyleTag({ content: `${vditorCss}\n${audioCss}\n${spacing}\n${renderer.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] || ''}\nmain > section { width: 560px; font-size: 16px; }` })
-  await page.addScriptTag({ path: fileURLToPath(new URL('../node_modules/vditor/dist/js/lute/lute.min.js', import.meta.url)) })
+  await page.addStyleTag({ content: `${audioCss}\n${spacing}\n${renderer.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] || ''}\nmain > section { width: 560px; font-size: 16px; }` })
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
   const results = await page.evaluate(() => {
     const fixture = globalThis.spacingFixture
-    const lute = globalThis.Lute.New()
-    lute.SetSoftBreak2HardBreak(true)
     const checks = []
     const check = (value, label) => { if (!value) throw new Error(label); checks.push(label) }
     const close = (actual, expected, label) => check(Math.abs(actual - expected) < 0.75, `${label}: ${actual} vs ${expected}`)
@@ -46,14 +42,18 @@ try {
       music: '[♫ 本地音乐](/music/notes/track_42)',
     }
     const cardSelector = '.site-attachment-file, .site-attachment-audio, .note-music-marker'
-    const render = (markdown, classes = 'markdown-preview vditor-reset') => {
+    const render = markdown => {
       const root = document.createElement('section')
-      root.className = classes
-      root.innerHTML = lute.Md2HTML(fixture.encodeMarkdownExtraBlankLines(markdown))
+      root.className = 'markdown-preview'
+      root.innerHTML = fixture.renderMarkdown(fixture.encodeMarkdownExtraBlankLines(markdown), { theme: 'light', enableLineNumbers: true })
       document.querySelector('main').append(root)
       fixture.markMarkdownPreservedBlankLineElements(root)
       fixture.applyAttachmentRenders(root, '/api')
       fixture.enhanceNoteMusicLinks(root, 1, async () => {}, () => {})
+      for (const video of root.querySelectorAll('video[src]')) {
+        const src = video.getAttribute('src')
+        if (fixture.isAudioAttachmentUrl(src)) fixture.replaceNodeWithHtml(video, fixture.buildAttachmentAudioPlaceholderHtml({ src }))
+      }
       fixture.normalizeMarkdownAttachmentParagraphs(root)
       fixture.enhanceAttachmentAudioPlayers(root)
       root.querySelectorAll('.site-attachment-audio').forEach(card => check(!!card.querySelector('audio') && !!card.querySelector('.site-attachment-audio__play'), 'recording cards mount actual audio controls'))
@@ -119,23 +119,20 @@ try {
 
     const code = render('```md\n' + sources.voice + '\n\n\n' + sources.file + '\n```\n\n`' + sources.file + '`')
     check(cards(code).length === 0 && code.querySelector('pre code').textContent.includes('\n\n\n'), 'code examples and their blank lines remain source text')
+    const gutter = code.querySelector('code.markdown-code-numbered .markdown-code-line-numbers[aria-hidden="true"]')
+    check(gutter?.childElementCount === 4, 'the numbered fence includes the two authored empty lines')
     code.remove()
+
+    const tasks = render('- [ ] 草稿\n- [x] 完成')
+    const taskItems = [...tasks.querySelectorAll('li.markdown-task-list-item')]
+    check(taskItems.length === 2 && !taskItems[0].classList.contains('is-task-checked') && taskItems[1].classList.contains('is-task-checked'), 'published task state follows the stored checkboxes')
+    tasks.remove()
 
     const container = document.createElement('section')
     container.innerHTML = '<div><p>\u00a0</p><span class="site-attachment-audio" data-site-audio-player></span></div>'
     fixture.markMarkdownPreservedBlankLineElements(container)
     check(!!container.querySelector('.site-attachment-audio') && container.querySelectorAll('.markdown-preserved-blank-line').length === 1, 'blank-line marking cannot consume an empty audio sibling')
 
-    // The shared preview stylesheet uses the same block contract.
-    const editor = document.createElement('div')
-    editor.className = 'vditor-container'
-    editor.innerHTML = '<div class="vditor-preview"></div>'
-    document.body.append(editor)
-    const preview = render(`${sources.file}\n\n${sources.voice}`, 'vditor-reset')
-    editor.firstElementChild.append(preview)
-    const previewRows = rows(preview)
-    close(previewRows[1].getBoundingClientRect().top - previewRows[0].getBoundingClientRect().bottom, parseFloat(getComputedStyle(previewRows[1]).fontSize) * 1.6, 'editor preview preserves one blank line between attachment paragraphs')
-    editor.remove()
     return checks
   })
   assert.ok(results.length > 150)

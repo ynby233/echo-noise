@@ -17,7 +17,7 @@ const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAw
 const content = `# 首页懒加载正文\n\n普通阅读 **内容**\n\n- [ ] 任务\n\n|甲|乙|\n|---|---|\n|1|2|\n\n![测试图片](${pixel})`
 const chunks = fs.readdirSync(path.join(output, '_nuxt')).filter(name => name.endsWith('.js'))
 const chunkFor = name => chunks.find(file => fs.readFileSync(path.join(output, '_nuxt', file), 'utf8').includes(`__name:"${name}"`))
-const features = ['VditorEditor', 'Searchmode', 'InfoFeedList', 'UserNotificationCenter', 'BuiltinComments', 'ImageHostingUploader', 'AudioRecorder', 'StatusPanel']
+const features = ['NoteEditor', 'Searchmode', 'InfoFeedList', 'UserNotificationCenter', 'BuiltinComments', 'ImageHostingUploader', 'AudioRecorder', 'StatusPanel']
 const featureChunks = Object.fromEntries(features.map(name => [name, chunkFor(name)]))
 
 const server = http.createServer(async (req, res) => {
@@ -98,7 +98,7 @@ const server = http.createServer(async (req, res) => {
       const metrics = Object.fromEntries((await session.send('Performance.getMetrics')).metrics.map(item => [item.name, item.value]))
       return { label, loggedIn, layout, ...await page.evaluate(() => ({
         resources: performance.getEntriesByType('resource').filter(entry => ['script', 'link'].includes(entry.initiatorType)).map(entry => ({ url: entry.name, transfer: entry.transferSize, decoded: entry.decodedBodySize })),
-        longTasks: window.__longTasks, editor: !!document.querySelector('.vditor'),
+        longTasks: window.__longTasks, editor: !!document.querySelector('.ProseMirror'),
         content: document.querySelector('.markdown-preview')?.textContent,
       })), networkResources: [...network.values()], scriptDuration: metrics.ScriptDuration, taskDuration: metrics.TaskDuration }
     }
@@ -119,7 +119,7 @@ const server = http.createServer(async (req, res) => {
       const ready = await run.open()
       const cold = await run.snapshot('cold-reading'); cold.readyMs = ready; record(cold)
       if (!measureOnly) {
-        assert.equal(cold.editor, false, 'hidden composer must not instantiate Vditor')
+        assert.equal(cold.editor, false, 'hidden composer must not instantiate the editor')
         for (const name of features) {
           assert(featureChunks[name], `production bundle for ${name} found`)
           assert(!cold.resources.some(item => item.url.endsWith('/' + featureChunks[name])), `${name} must not download before use`)
@@ -136,7 +136,7 @@ const server = http.createServer(async (req, res) => {
       // suppress the composer, even without a stored layout preference.
       const serverDefault = await createPage({ savedLayout: false })
       await serverDefault.open()
-      assert.equal(await serverDefault.page.locator('.vditor').count(), 0)
+      assert.equal(await serverDefault.page.locator('.ProseMirror').count(), 0)
       await serverDefault.context.close()
 
       const run = await createPage()
@@ -152,7 +152,7 @@ const server = http.createServer(async (req, res) => {
       assert.equal(await page.getByPlaceholder('请输入关键词').inputValue(), '保留搜索词')
       await page.getByRole('button', { name: '取消', exact: true }).click()
       await page.getByRole('button', { name: '写笔记', exact: true }).click()
-      const editor = page.locator('.vditor-ir [contenteditable="true"]').first()
+      const editor = page.locator('.ProseMirror[contenteditable="true"]').first()
       await editor.waitFor({ timeout: 60000 }); await editor.fill('保留未发布草稿')
       await editor.evaluate(element => { element.dataset.testInstance = 'original' })
       await page.getByRole('button', { name: '写笔记', exact: true }).click()
@@ -268,7 +268,7 @@ const server = http.createServer(async (req, res) => {
       const cached = cachedInfo.urls
       assert(cached.some(url => url.includes(featureChunks.Searchmode)), 'SW still precaches unopened feature chunks')
       assert(!cached.some(url => url.includes('/__retry__/')), 'online-only recovery graph is not duplicated in the SW precache')
-      assert.equal(await sw.page.locator('.vditor').count(), 0, 'SW precaching must not instantiate the editor')
+      assert.equal(await sw.page.locator('.ProseMirror').count(), 0, 'SW precaching must not instantiate the editor')
       await sw.page.reload(); await sw.page.waitForSelector('.markdown-preview h1')
       await sw.context.setOffline(true)
       await sw.page.getByRole('button', { name: '搜索', exact: true }).first().click()
@@ -290,7 +290,7 @@ const server = http.createServer(async (req, res) => {
           await update.page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update())
           await update.page.getByText('新版本已准备好', { exact: true }).waitFor({ timeout: 60000 })
           await update.page.getByRole('button', { name: '现在刷新', exact: true }).click()
-          await update.page.waitForFunction(() => !document.querySelector('.vditor') && !!document.querySelector('.markdown-preview h1'), null, { timeout: 60000 })
+          await update.page.waitForFunction(() => !document.querySelector('.ProseMirror') && !!document.querySelector('.markdown-preview h1'), null, { timeout: 60000 })
           await update.page.getByRole('button', { name: '搜索', exact: true }).first().click()
           await update.page.getByPlaceholder('请输入关键词').waitFor()
           record({ label: 'service-worker-version-update', updatePrompt: true, newChunksLoaded: true })
@@ -299,7 +299,7 @@ const server = http.createServer(async (req, res) => {
 
       const visible = await createPage({ layout: 'three' })
       await visible.open()
-      await visible.page.waitForSelector('.vditor-ir [contenteditable="true"]', { timeout: 60000 })
+      await visible.page.waitForSelector('.ProseMirror[contenteditable="true"]', { timeout: 60000 })
       assert.equal(await visible.page.getByRole('button', { name: '写笔记', exact: true }).count(), 0, 'default visible editor needs no new click step')
       record(await visible.snapshot('default-visible-editor'))
       if (process.env.RESULT_FILE) {
