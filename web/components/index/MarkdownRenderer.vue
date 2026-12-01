@@ -2,10 +2,9 @@
 media, attachment, table and task enhancers. Every mounted enhancer is disposed
 before the root or content identity is replaced. -->
 <template>
-  <!-- Vditor and the theme handler add classes to this element after mount. -->
   <div
     ref="previewElement"
-    class="markdown-preview"
+    class="markdown-preview vditor-reset"
     :data-inherit-font="props.inheritFont || undefined"
     :data-bounded-rendering="props.boundedRendering || undefined"
     :data-task-list-editable="props.taskListEditable ? 'true' : 'false'"
@@ -46,7 +45,8 @@ import { bindMediaFancybox, unbindMediaFancybox, createMediaFancyboxOptions } fr
 import { buildAttachmentAudioMarkdown, buildAttachmentAudioPlaceholderHtml, destroyAttachmentAudioPlayers, enhanceAttachmentAudioPlayers } from '~/utils/attachment-audio-player'
 import { encodeMarkdownExtraBlankLines, markMarkdownPreservedBlankLineElements, normalizeMarkdownAttachmentParagraphs } from '~/utils/markdown-blank-lines'
 import { isManagedAttachmentURL, resolveManagedAttachmentURL } from '~/utils/media-url'
-import { loadVditorPreview } from '~/utils/vditor-preview'
+import { loadMarkdownRenderer } from '~/utils/markdown-renderer-loader'
+import { writeClipboardText } from '~/utils/clipboard'
 import { enhanceMetingPlayers } from '~/utils/meting-player'
 import { enhanceGitHubCards } from '~/utils/github-card'
 import { createRenderedTaskListEnhancer } from '~/utils/rendered-task-list'
@@ -340,6 +340,16 @@ const applyClickableTags = () => {
 
 const onPreviewClick = (event: Event) => {
   const element = event.target as HTMLElement | null
+  const copy = element?.closest<HTMLButtonElement>('button.markdown-copy-code')
+  if (copy && previewElement.value?.contains(copy)) {
+    const source = copy.parentElement?.querySelector('code')?.textContent ?? ''
+    event.stopPropagation()
+    void writeClipboardText(source.replace(/\n$/, '')).then(
+      () => { copy.textContent = '已复制' },
+      () => { copy.textContent = '复制失败，重试' },
+    )
+    return
+  }
   const taskCheckbox = element?.closest('input[type="checkbox"]') as HTMLInputElement | null
   if (taskCheckbox && previewElement.value?.contains(taskCheckbox)) {
     event.stopPropagation()
@@ -602,7 +612,7 @@ const renderMarkdown = async (markdown: string) => {
   try {
     ensureMetingApiReady()
     if (!renderRoot.hasChildNodes()) renderPlainFallback(markdown ?? '')
-    const Vditor = await loadVditorPreview()
+    const renderHtml = await loadMarkdownRenderer()
     if (sequence !== renderSequence || previewElement.value !== renderRoot) return
 
     // 先处理媒体链接
@@ -628,139 +638,129 @@ const renderMarkdown = async (markdown: string) => {
       }
       return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     })()
-    const hljsStyle = currentTheme === 'dark' ? 'github-dark' : 'github'
-    await Vditor.preview(renderRoot, finalContent, {
-      mode: currentTheme as any,
-      lang: 'zh_CN',
-      theme: { current: currentTheme },
-      hljs: { style: hljsStyle, lineNumber: true, enable: true },
-      markdown: { sanitize: false },
-      after: async () => {
-        if (sequence !== renderSequence || previewElement.value !== renderRoot) return
-        try {
-          const images = previewElement.value?.querySelectorAll('img');
-          images?.forEach(img => {
-             const src = img.getAttribute('src');
-             if (src) {
-                 img.src = isManagedAttachmentURL(src) ? resolveAttachmentUrl(src) : resolveImageUrl(src);
-             }
-          });
-          const links = previewElement.value?.querySelectorAll('a');
-          links?.forEach(link => {
-            if (!link.hasAttribute('target')) {
-              link.setAttribute('target', '_blank');
-              link.setAttribute('rel', 'noopener noreferrer');
-            }
-          });
-          if (props.enableGithubCard && previewElement.value) {
-            void enhanceGitHubCards(previewElement.value).then(() => {
-              if (sequence === renderSequence && previewElement.value === renderRoot) emit('rendered')
-            })
-          }
-          markMarkdownPreservedBlankLineElements(previewElement.value)
-          applyAttachmentRenders(previewElement.value, String(BASE_API || '/api'))
-          applyThemeClass();
-          enhanceNoteMusic(previewElement.value)
-          const anchors = previewElement.value?.querySelectorAll<HTMLAnchorElement>('a[href]') || [];
-          anchors.forEach((a: HTMLAnchorElement) => {
-            if (a.classList.contains('site-attachment-tag')) return
-            const href = a.getAttribute('href') || ''
-            if (isAudioAttachmentUrl(href, a.textContent || '')) {
-              const src = resolveAttachmentUrl(href)
-              replaceNodeWithHtml(a, buildAttachmentAudioPlaceholderHtml({ src, name: a.textContent || '' }))
-              return
-            }
-            if (isVideoAttachmentUrl(href, a.textContent || '')) {
-              const v = document.createElement('video')
-              const src = resolveAttachmentUrl(href)
-              v.setAttribute('src', src)
-              v.setAttribute('controls', 'true')
-              v.setAttribute('preload', 'metadata')
-              v.dataset.siteAttachmentKind = 'video'
-              v.dataset.siteAttachmentUrl = src
-              v.style.width = '100%'
-              v.style.height = 'auto'
-              a.replaceWith(v)
-            }
-          });
-          await enhanceDouyinShortLinks()
-          if (sequence !== renderSequence || previewElement.value !== renderRoot) return
-          applyDouyinVideoLayout()
-          applyClickableTags()
-          taskLists.update()
-          renderedTables.update()
-          await nextTick()
-          if (sequence !== renderSequence || previewElement.value !== renderRoot) return
-          taskLists.update()
-          
-          // Explicitly handle existing video tags (e.g. from raw HTML or markdown)
-          const existingVideos = Array.from(previewElement.value?.querySelectorAll('video') || []) as HTMLVideoElement[];
-          existingVideos.forEach((v: HTMLVideoElement) => {
-              const src = v.getAttribute('src');
-              if (src) {
-                  v.setAttribute('src', isManagedAttachmentURL(src) ? resolveAttachmentUrl(src) : resolveImageUrl(src));
-              }
-              const resolvedSrc = v.getAttribute('src') || ''
-              if (resolvedSrc && isAudioAttachmentUrl(resolvedSrc, v.getAttribute('aria-label') || v.getAttribute('title') || '')) {
-                  replaceNodeWithHtml(v, buildAttachmentAudioPlaceholderHtml({
-                    src: resolvedSrc,
-                    name: v.getAttribute('aria-label') || v.getAttribute('title') || '',
-                  }))
-                  return
-              }
-              if (!v.hasAttribute('controls')) {
-                  v.setAttribute('controls', 'true');
-              }
-              if (resolvedSrc && !v.dataset.siteAttachmentKind && isVideoAttachmentUrl(resolvedSrc)) {
-                  v.dataset.siteAttachmentKind = 'video'
-                  v.dataset.siteAttachmentUrl = resolvedSrc
-              }
-              // Ensure proper sizing to prevent collapse (fixes height="100%" issue)
-              v.style.width = '100%';
-              v.style.height = 'auto';
-              v.style.maxWidth = '100%';
-          });
-          const existingAudios = Array.from(previewElement.value?.querySelectorAll('audio') || []) as HTMLAudioElement[];
-          existingAudios.forEach((audio: HTMLAudioElement) => {
-              const src = audio.getAttribute('src')
-              if (src) audio.setAttribute('src', isManagedAttachmentURL(src) ? resolveAttachmentUrl(src) : resolveImageUrl(src))
-              const resolvedSrc = audio.getAttribute('src') || ''
-              if (resolvedSrc && !audio.dataset.siteAttachmentKind && isAudioAttachmentUrl(resolvedSrc)) {
-                  audio.dataset.siteAttachmentKind = 'audio'
-                  audio.dataset.siteAttachmentUrl = resolvedSrc
-              }
-          });
-
-          normalizeMarkdownAttachmentParagraphs(previewElement.value)
-          if (previewElement.value) enhanceAttachmentAudioPlayers(previewElement.value)
-          applyDeletedAttachmentPlaceholders(previewElement.value, String(BASE_API || '/api'));
-          applyRenderedMediaLayout(previewElement.value, keepImagesFullSize);
-          applyDouyinVideoLayout()
-          if (mediaLayoutTimer) clearTimeout(mediaLayoutTimer)
-          mediaLayoutTimer = setTimeout(() => {
-            mediaLayoutTimer = null
-            if (sequence === renderSequence && previewElement.value === renderRoot) applyDouyinVideoLayout()
-          }, 80)
-          initializeMediaViewer();
-          if (previewElement.value) void enhanceMetingPlayers(previewElement.value,
-            () => sequence === renderSequence && previewElement.value === renderRoot)
-          applyImageLoadingPlaceholders(previewElement.value);
-          emit('rendered');
-          const proc = (window as any).processNMPv2Shortcodes
-          if (proc && previewElement.value) {
-            proc(previewElement.value)
-          }
-
-        } catch (err) {
-          console.error('Markdown post-processing failed:', err)
-        } finally {
-          if (sequence === renderSequence && previewElement.value === renderRoot) {
-            bodyRendering = false
-            bodyWindow?.refresh()
-          }
+    renderRoot.innerHTML = renderHtml(finalContent, { theme: currentTheme, enableLineNumbers: true })
+    try {
+      const images = previewElement.value?.querySelectorAll('img');
+      images?.forEach(img => {
+         const src = img.getAttribute('src');
+         if (src) {
+             img.src = isManagedAttachmentURL(src) ? resolveAttachmentUrl(src) : resolveImageUrl(src);
+         }
+      });
+      const links = previewElement.value?.querySelectorAll('a');
+      links?.forEach(link => {
+        if (!link.hasAttribute('target')) {
+          link.setAttribute('target', '_blank');
+          link.setAttribute('rel', 'noopener noreferrer');
         }
+      });
+      if (props.enableGithubCard && previewElement.value) {
+        void enhanceGitHubCards(previewElement.value).then(() => {
+          if (sequence === renderSequence && previewElement.value === renderRoot) emit('rendered')
+        })
       }
-    });
+      markMarkdownPreservedBlankLineElements(previewElement.value)
+      applyAttachmentRenders(previewElement.value, String(BASE_API || '/api'))
+      applyThemeClass();
+      enhanceNoteMusic(previewElement.value)
+      const anchors = previewElement.value?.querySelectorAll<HTMLAnchorElement>('a[href]') || [];
+      anchors.forEach((a: HTMLAnchorElement) => {
+        if (a.classList.contains('site-attachment-tag')) return
+        const href = a.getAttribute('href') || ''
+        if (isAudioAttachmentUrl(href, a.textContent || '')) {
+          const src = resolveAttachmentUrl(href)
+          replaceNodeWithHtml(a, buildAttachmentAudioPlaceholderHtml({ src, name: a.textContent || '' }))
+          return
+        }
+        if (isVideoAttachmentUrl(href, a.textContent || '')) {
+          const v = document.createElement('video')
+          const src = resolveAttachmentUrl(href)
+          v.setAttribute('src', src)
+          v.setAttribute('controls', 'true')
+          v.setAttribute('preload', 'metadata')
+          v.dataset.siteAttachmentKind = 'video'
+          v.dataset.siteAttachmentUrl = src
+          v.style.width = '100%'
+          v.style.height = 'auto'
+          a.replaceWith(v)
+        }
+      });
+      await enhanceDouyinShortLinks()
+      if (sequence !== renderSequence || previewElement.value !== renderRoot) return
+      applyDouyinVideoLayout()
+      applyClickableTags()
+      taskLists.update()
+      renderedTables.update()
+      await nextTick()
+      if (sequence !== renderSequence || previewElement.value !== renderRoot) return
+      taskLists.update()
+
+      // Explicitly handle existing video tags (e.g. from raw HTML or markdown)
+      const existingVideos = Array.from(previewElement.value?.querySelectorAll('video') || []) as HTMLVideoElement[];
+      existingVideos.forEach((v: HTMLVideoElement) => {
+          const src = v.getAttribute('src');
+          if (src) {
+              v.setAttribute('src', isManagedAttachmentURL(src) ? resolveAttachmentUrl(src) : resolveImageUrl(src));
+          }
+          const resolvedSrc = v.getAttribute('src') || ''
+          if (resolvedSrc && isAudioAttachmentUrl(resolvedSrc, v.getAttribute('aria-label') || v.getAttribute('title') || '')) {
+              replaceNodeWithHtml(v, buildAttachmentAudioPlaceholderHtml({
+                src: resolvedSrc,
+                name: v.getAttribute('aria-label') || v.getAttribute('title') || '',
+              }))
+              return
+          }
+          if (!v.hasAttribute('controls')) {
+              v.setAttribute('controls', 'true');
+          }
+          if (resolvedSrc && !v.dataset.siteAttachmentKind && isVideoAttachmentUrl(resolvedSrc)) {
+              v.dataset.siteAttachmentKind = 'video'
+              v.dataset.siteAttachmentUrl = resolvedSrc
+          }
+          // Ensure proper sizing to prevent collapse (fixes height="100%" issue)
+          v.style.width = '100%';
+          v.style.height = 'auto';
+          v.style.maxWidth = '100%';
+      });
+      const existingAudios = Array.from(previewElement.value?.querySelectorAll('audio') || []) as HTMLAudioElement[];
+      existingAudios.forEach((audio: HTMLAudioElement) => {
+          const src = audio.getAttribute('src')
+          if (src) audio.setAttribute('src', isManagedAttachmentURL(src) ? resolveAttachmentUrl(src) : resolveImageUrl(src))
+          const resolvedSrc = audio.getAttribute('src') || ''
+          if (resolvedSrc && !audio.dataset.siteAttachmentKind && isAudioAttachmentUrl(resolvedSrc)) {
+              audio.dataset.siteAttachmentKind = 'audio'
+              audio.dataset.siteAttachmentUrl = resolvedSrc
+          }
+      });
+
+      normalizeMarkdownAttachmentParagraphs(previewElement.value)
+      if (previewElement.value) enhanceAttachmentAudioPlayers(previewElement.value)
+      applyDeletedAttachmentPlaceholders(previewElement.value, String(BASE_API || '/api'));
+      applyRenderedMediaLayout(previewElement.value, keepImagesFullSize);
+      applyDouyinVideoLayout()
+      if (mediaLayoutTimer) clearTimeout(mediaLayoutTimer)
+      mediaLayoutTimer = setTimeout(() => {
+        mediaLayoutTimer = null
+        if (sequence === renderSequence && previewElement.value === renderRoot) applyDouyinVideoLayout()
+      }, 80)
+      initializeMediaViewer();
+      if (previewElement.value) void enhanceMetingPlayers(previewElement.value,
+        () => sequence === renderSequence && previewElement.value === renderRoot)
+      applyImageLoadingPlaceholders(previewElement.value);
+      emit('rendered');
+      const proc = (window as any).processNMPv2Shortcodes
+      if (proc && previewElement.value) {
+        proc(previewElement.value)
+      }
+
+    } catch (err) {
+      console.error('Markdown post-processing failed:', err)
+    } finally {
+      if (sequence === renderSequence && previewElement.value === renderRoot) {
+        bodyRendering = false
+        bodyWindow?.refresh()
+      }
+    }
   } catch (error) {
     if (sequence !== renderSequence || previewElement.value !== renderRoot) return
     console.error("Error rendering markdown:", error);
@@ -776,6 +776,8 @@ watch(
     await renderMarkdown(newContent);
   }
 );
+
+watch(() => props.themeMode, () => applyThemeClass(), { deep: true })
 
 watch(
   () => props.taskListEditable,
@@ -948,7 +950,7 @@ watch(() => props.enableGithubCard, () => {
 }
 
 /*
- * Vditor.preview() 会给容器打上 .vditor-reset，而 vditor/dist/index.css 里 .vditor-reset 带
+ * 正文容器沿用 .vditor-reset 排版类，旧编辑器样式为该类设置了
  * overflow:auto。滚动容器一律在 padding box 处裁剪，附件卡片与失败占位块的外阴影因此被贴边切掉；
  * 收起态与编辑弹窗预览框这类“外层已放开裁剪”的场景也救不回来，因为裁剪就发生在这一层。
  * 正文预览自身没有滚动需求（宽表格由 .site-scrollable-table 自己承担），所以在源头复位。

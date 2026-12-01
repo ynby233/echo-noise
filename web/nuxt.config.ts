@@ -34,6 +34,17 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   vite: {
     plugins: [scopedModulePreload()],
+    build: {
+      rollupOptions: {
+        output: {
+          // Keep the full syntax catalog lazy and split its grammar tables across cacheable files.
+          manualChunks(id) {
+            const language = id.match(/\/highlight\.js\/(?:lib|es)\/languages\/([a-z0-9-]+)\.js$/)?.[1]
+            if (language) return `code-languages-${language[0] < 'g' ? 'a-f' : language[0] < 'p' ? 'g-o' : 'p-z'}`
+          },
+        },
+      },
+    },
     define: {
       __PWA_BUILD_ID__: JSON.stringify(buildIdentity),
     },
@@ -98,6 +109,7 @@ export default defineNuxtConfig({
     '@/assets/css/attachment-audio-player.css',
     '@/assets/css/attachment-failure.css',
     '@/assets/css/markdown-line-spacing.css',
+    '@/assets/css/markdown-code.css',
   ],
   colorMode: {
     preference: 'light'

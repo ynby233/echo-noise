@@ -8,8 +8,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const web = path.resolve(__dirname, '..')
 const output = path.resolve(process.env.TEST_OUTPUT_ROOT || path.join(web, '.output/public'))
 const manifest = JSON.parse(fs.readFileSync(path.join(web, '.nuxt/dist/server/client.manifest.json'), 'utf8'))
-const preview = manifest['utils/markdown-preview-runtime.ts']
-const dependency = manifest[preview.imports[0]].file
+const renderer = manifest['utils/markdown-renderer-engine.ts']
+assert(renderer?.isDynamicEntry, 'the current build contains a lazy Markdown engine entry')
+const rendererFile = renderer.file
+// Only block a static dependency with a lazy recovery copy. An initial app
+// chunk may also appear in imports and blocking it would prevent boot.
+const rendererDependency = renderer.imports?.map(key => manifest[key].file)
+  .find(file => fs.existsSync(path.join(output, '_nuxt', '__retry__', file)))
+const matchesChunk = file => url => url.pathname === `/_nuxt/${file}` || url.pathname === `/_nuxt/__retry__/${file}`
 const editor = manifest['components/index/VditorEditor.vue'].file
 const search = manifest['components/index/Searchmode.vue'].file
 const results = []
@@ -43,12 +49,14 @@ const server = http.createServer((req, res) => {
 
 ;(async () => {
   // A stale fault target must fail the test before any success can be reported.
-  for (const file of [preview.file, dependency, editor, search]) assert(fs.existsSync(path.join(output, '_nuxt', file)), `current build contains ${file}`)
+  for (const file of [rendererFile, `__retry__/${rendererFile}`, editor, search]) assert(fs.existsSync(path.join(output, '_nuxt', file)), `current build contains ${file}`)
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${server.address().port}`
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true })
   try {
-    for (const mode of ['preview-dependency', 'concurrent-preview-css', 'concurrent-editor-css', 'shared-preview', 'search-retry-keeps-draft', 'repeated-preview-failure', 'repeated-search-failure']) {
+    const modes = ['renderer-retry', 'concurrent-preview-css', 'concurrent-editor-css', 'shared-preview', 'search-retry-keeps-draft', 'repeated-preview-failure', 'repeated-search-failure']
+    if (rendererDependency) modes.push('preview-dependency')
+    for (const mode of modes) {
       if (process.env.TEST_MODE && process.env.TEST_MODE !== mode) continue
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' })
       await context.addInitScript(() => localStorage.setItem('homeLayoutDesktop', 'masonry'))
@@ -61,8 +69,8 @@ const server = http.createServer((req, res) => {
       })
       if (mode.startsWith('repeated-')) {
         let blocked = true
-        const target = mode === 'repeated-preview-failure' ? dependency : search
-        await page.route(`**/_nuxt/**${target}*`, route => {
+        const target = mode === 'repeated-preview-failure' ? rendererFile : search
+        await page.route(matchesChunk(target), route => {
           row.requests.push({ url: route.request().url(), blocked })
           return blocked ? route.abort('failed') : route.continue()
         })
@@ -128,7 +136,8 @@ const server = http.createServer((req, res) => {
         finally { clearTimeout(timer) }
       }
       const delay = new Promise(resolve => { release = resolve })
-      if (mode === 'preview-dependency') await page.route(url => url.pathname.endsWith(`/${dependency}`), route => {
+      const rendererFault = mode === 'preview-dependency' ? rendererDependency : mode === 'renderer-retry' ? rendererFile : null
+      if (rendererFault) await page.route(matchesChunk(rendererFault), route => {
         row.requests.push({ url: route.request().url(), blocked })
         return blocked ? route.abort('failed') : route.continue()
       })
@@ -141,7 +150,7 @@ const server = http.createServer((req, res) => {
         return blocked ? route.abort('failed') : route.continue()
       })
       if (mode.includes('css') || mode === 'shared-preview') {
-        const delayed = mode === 'concurrent-editor-css' ? editor : preview.file
+        const delayed = mode === 'concurrent-editor-css' ? editor : rendererFile
         await page.route(`**/_nuxt/${delayed}`, async route => {
           delayStarted = true
           markStarted()
@@ -153,15 +162,26 @@ const server = http.createServer((req, res) => {
       try {
         await page.goto(base, { waitUntil: 'domcontentloaded' })
         await page.locator('.page-loading-mask').waitFor({ state: 'hidden' })
-        if (mode === 'preview-dependency') {
-          await page.locator('.markdown-load-error').first().waitFor()
+        if (rendererFault) {
+          await page.waitForFunction(() => document.querySelectorAll('.markdown-load-error').length === 2)
+          assert.deepEqual((await page.locator('.markdown-preview').allTextContents()).map(text => text.trim()).sort(),
+            [1, 2].map(id => `# Retry note ${id}\n\nBody **content**`), 'both notes stay readable during the outage')
+          if (mode === 'renderer-retry') {
+            const writeNote = page.getByRole('button', { name: '写笔记', exact: true })
+            await writeNote.click()
+            await page.locator('.vditor-ir [contenteditable="true"]').first().fill('Editor works while the reader is offline')
+            await writeNote.click()
+          }
           blocked = false
           await page.locator('.markdown-load-error button').first().click()
           await page.locator('.markdown-preview h1').first().waitFor({ timeout: 5000 })
           await page.locator('.markdown-load-error button').click()
           await page.waitForFunction(() => document.querySelectorAll('.markdown-preview h1').length === 2)
-          assert.equal(await page.locator('.markdown-load-error').count(), 0, 'both consumers can reuse the recovered preview dependency')
-          assert(row.requests.some(request => !request.blocked), 'the actual failed dependency is fetched after network recovery')
+          assert.equal(await page.locator('.markdown-load-error').count(), 0)
+          assert.deepEqual((await page.locator('.markdown-preview h1').allTextContents()).sort(), ['Retry note 1', 'Retry note 2'])
+          assert(row.requests.some(request => request.blocked && request.url === `${base}/_nuxt/${rendererFault}`))
+          assert.equal(row.requests.filter(request => !request.blocked && request.url === `${base}/_nuxt/__retry__/${rendererFault}`).length, 1,
+            'both notes share the recovered renderer')
         } else if (mode === 'search-retry-keeps-draft') {
           await page.getByRole('button', { name: '写笔记', exact: true }).click()
           const input = page.locator('.vditor-ir [contenteditable="true"]').first()
@@ -203,6 +223,6 @@ const server = http.createServer((req, res) => {
       console.log(JSON.stringify(row))
     }
     if (process.env.RESULT_FILE) fs.writeFileSync(process.env.RESULT_FILE, JSON.stringify(results, null, 2))
-    assert(results.every(row => row.passed), 'production loading failure regressions must all pass')
+    assert(results.length && results.every(row => row.passed), 'selected production loading failure regressions must run and pass')
   } finally { await browser.close(); server.close() }
 })().catch(error => { console.error(error); server.close(); process.exitCode = 1 })
