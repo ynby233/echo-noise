@@ -6,7 +6,7 @@
                 <p class="mt-1 text-xs" :class="mutedText">选择渠道，填写连接信息后保存。</p>
             </div>
             <div v-if="!isReadOnly" class="flex flex-wrap gap-2">
-                <UButton size="sm" class="admin-action" color="gray" variant="soft" @click="resetAll">恢复默认</UButton>
+                <UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="resetAll">恢复默认</UButton>
                 <UButton size="sm" class="admin-action" color="primary" variant="solid" @click="saveAll">保存配置</UButton>
             </div>
         </div>
@@ -55,7 +55,7 @@
                     <span class="notify-channel-badge" :class="currentChannel.enabled ? 'notify-channel-badge-enabled' : 'notify-channel-badge-disabled'">
                         {{ currentChannel.enabled ? '已启用' : '未启用' }}
                     </span>
-                    <UToggle v-if="!isReadOnly" :model-value="currentChannel.enabled" @update:model-value="setChannelEnabled(currentChannel.key, !!$event)" />
+                    <USwitch v-if="!isReadOnly" :model-value="currentChannel.enabled" @update:model-value="setChannelEnabled(currentChannel.key, !!$event)" />
                 </div>
             </div>
 
@@ -134,7 +134,7 @@
                     <div class="notify-field">
                         <label class="notify-field-label" :class="text">请求方法</label>
                         <p class="notify-field-tip" :class="mutedText">建议优先使用 POST。</p>
-                        <USelect class="admin-select" v-model="localConfig.customHttpMethod" :options="['POST', 'PUT', 'PATCH']" :disabled="isReadOnly || props.disabled" />
+                        <USelect class="admin-select" v-model="localConfig.customHttpMethod" :items="['POST', 'PUT', 'PATCH']" :disabled="isReadOnly || props.disabled" />
                     </div>
                     <div class="notify-field">
                         <label class="notify-field-label" :class="text">请求头</label>
@@ -164,7 +164,7 @@
                 v-for="type in notifyTypes"
                 :key="type"
                 variant="soft"
-                color="gray"
+                color="neutral"
                 @click="testNotify(type)"
                 :disabled="props.disabled"
             >
@@ -176,10 +176,10 @@
 </template>
 
 <script setup lang="ts">
-import { useToast } from '#ui/composables/useToast'
 import { useRuntimeConfig } from '#imports'
 import { ref, reactive, watch, onMounted, computed } from 'vue'
 
+const toast = useToast()
 const emit = defineEmits(['save'])
 
 const props = defineProps<{
@@ -339,7 +339,7 @@ const setChannelEnabled = (type: string, enabled: boolean) => {
 
 const resetAll = () => {
     Object.assign(localConfig, defaultConfig)
-    useToast().add({ title: '已恢复默认值', description: '请点击保存以应用更改', color: 'indigo' })
+    toast.add({ title: '已恢复默认值', description: '请点击保存以应用更改', color: 'info' })
 }
 
 const saveAll = async () => {
@@ -368,20 +368,20 @@ const saveAll = async () => {
                 })
             }
             emit('save', {...localConfig});
-            useToast().add({
+            toast.add({
                 title: '成功',
                 description: '推送配置已保存',
-                color: 'green'
+                color: 'success'
             });
         } else {
             throw new Error(data.msg || '保存失败');
         }
     } catch (error: any) {
         console.error('保存配置失败:', error);
-        useToast().add({
+        toast.add({
             title: '错误',
             description: error.message || '保存失败',
-            color: 'red'
+            color: 'error'
         });
     }
 }
@@ -403,20 +403,20 @@ const testNotify = async (type: string) => {
         
         const data = await response.json();
         if (data.code === 1) {
-            useToast().add({
+            toast.add({
                 title: '成功',
                 description: `${getNotifyTypeName(type)}测试消息已发送`,
-                color: 'green'
+                color: 'success'
             });
         } else {
             throw new Error(data.msg || '测试失败');
         }
     } catch (error: any) {
         console.error('测试失败:', error);
-        useToast().add({
+        toast.add({
             title: '错误',
             description: error.message || '测试失败',
-            color: 'red'
+            color: 'error'
         });
     }
 };

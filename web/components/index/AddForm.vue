@@ -957,8 +957,8 @@ const checkLogin = () => {
     toast.add({
       title: '提示',
       description: '请先登录',
-      color: 'orange',
-      timeout: 2000
+      color: 'warning',
+      duration: 2000
     });
     return false;
   }
@@ -983,8 +983,8 @@ const addAttachment = async (event: Event) => {
     toast.add({
       title: '错误',
       description: '没有选择文件',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
     return;
   }
@@ -1008,8 +1008,8 @@ const addAttachment = async (event: Event) => {
     toast.add({
       title: '成功',
       description: uploaded.length > 1 ? `已上传 ${uploaded.length} 个附件` : '附件上传成功',
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     });
   } catch (error: any) {
     clearEditorAttachmentInsertTarget()
@@ -1017,8 +1017,8 @@ const addAttachment = async (event: Event) => {
     toast.add({
       title: '错误',
       description: error.message || '附件上传失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
   } finally {
     if (fileInput.value) {
@@ -1284,7 +1284,7 @@ onMounted(async () => {
         Visibility.value = normalizeMessageVisibility(draft?.visibility, typeof draft?.private === 'boolean' ? draft.private : Visibility.value === 'private')
         if (canNotify.value && typeof draft?.notify === 'boolean') enableNotify.value = draft.notify
         vditorEditor.value?.setValue?.(editorContent)
-        toast.add({ title: '草稿已恢复', description: '已自动恢复上次未发布内容', color: 'green', timeout: 2000 })
+        toast.add({ title: '草稿已恢复', description: '已自动恢复上次未发布内容', color: 'success', duration: 2000 })
       }
     }
   } catch {}
@@ -1327,8 +1327,8 @@ const addMessage = async () => {
     toast.add({
       title: '错误',
       description: '请输入内容或上传附件',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
     return;
   }
@@ -1358,8 +1358,8 @@ const addMessage = async () => {
     toast.add({
       title: '错误',
       description: error.message || '发布失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
   } finally {
     isPublishing.value = false;

@@ -1,7 +1,7 @@
 <template>
   <span class="music-cover" aria-hidden="true">
     <img v-if="safeURL && !failed" :src="safeURL" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer" @error="failed = true" />
-    <span v-else class="i-heroicons-musical-note music-cover-placeholder" />
+    <UIcon v-else name="i-heroicons-musical-note" class="music-cover-placeholder" />
   </span>
 </template>
 

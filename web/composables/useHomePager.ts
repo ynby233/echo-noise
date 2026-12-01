@@ -56,7 +56,7 @@ export const useHomePager = (activeTab: Ref<string>, isMasonry: Ref<boolean>, fi
     return null
   })
   const activeSidebarPagerState = computed<HomePagerState | null>(() => activeSidebarPagerController.value?.sidebarPagerState || null)
-  const isFeedLoading = computed(() => infoFeedList.value?.sidebarPagerState.loading === true)
+  const isFeedLoading = computed(() => infoFeedList.value?.sidebarPagerState?.loading === true)
   const feedPagerState = computed<HomePagerState & { targetPage: string }>(() => infoFeedList.value?.footerPagerState || {
     visible: false,
     currentPage: 1,
@@ -68,13 +68,13 @@ export const useHomePager = (activeTab: Ref<string>, isMasonry: Ref<boolean>, fi
   })
   const setFeedTargetPage = (event: Event) => {
     const input = event.currentTarget as HTMLInputElement | null
-    infoFeedList.value?.setTargetPage(input?.value || '')
+    infoFeedList.value?.setTargetPage?.(input?.value || '')
   }
   const refreshInfoFeed = async () => {
     if (feedRefreshing.value || isFeedLoading.value) return
     feedRefreshing.value = true
     try {
-      await infoFeedList.value?.refreshFeed()
+      await infoFeedList.value?.refreshFeed?.()
     } finally {
       window.setTimeout(() => {
         feedRefreshing.value = false

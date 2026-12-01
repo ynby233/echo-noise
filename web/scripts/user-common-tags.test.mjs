@@ -82,7 +82,7 @@ for (const draft of ['bad tag，工作\n生活!', '#工作\n阅读']) {
   assert.equal(editor.text.value, draft, 'validation failure and subsequent refresh must preserve invalid content for correction')
   assert.deepEqual(sent.payload.commonTags, draft.split(/[\n\r,，]+/), 'invalid tokens must reach server validation intact')
   assert.equal(editor.notices.at(-1).description, '非法标签')
-  assert.equal(editor.notices.at(-1).color, 'red')
+  assert.equal(editor.notices.at(-1).color, 'error')
   assert.equal(editor.saving.value, false)
 }
 editor.stop()

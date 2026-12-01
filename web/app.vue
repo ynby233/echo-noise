@@ -1,7 +1,6 @@
 <template>
-  <div>
+  <UApp>
     <NuxtPage />
-    <Notification />
     <section v-if="moduleRecoveryFailed" class="module-recovery-notice" role="alert" aria-label="页面恢复">
       <p>资源多次加载失败。请在网络恢复后刷新页面。</p>
       <p>刷新前会保存写笔记草稿；其他未保存修改请先处理。</p>
@@ -9,13 +8,12 @@
       <button type="button" class="nw-action-btn" @click="reloadAfterSavingDraft">保存草稿并刷新</button>
       <button type="button" class="nw-action-btn" @click="moduleRecoveryFailed = false">暂不刷新</button>
     </section>
-  </div>
+  </UApp>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useUserStore } from './store/user'
-import Notification from './components/widgets/Notification.vue'
 import { installMediaFancybox } from '~/utils/media-viewer-delegation'
 const mediaToast = useToast()
 const moduleRecoveryFailed = ref(false)
@@ -31,7 +29,7 @@ const reloadAfterSavingDraft = () => {
 let disposeMediaViewer: (() => void) | undefined
 onMounted(() => {
   window.addEventListener('module-recovery-failed', showModuleRecovery)
-  disposeMediaViewer = installMediaFancybox(() => mediaToast.add({ title: '预览加载失败', description: '请再次点击图片或视频重试。', color: 'red' }))
+  disposeMediaViewer = installMediaFancybox(() => mediaToast.add({ title: '预览加载失败', description: '请再次点击图片或视频重试。', color: 'error' }))
 })
 onBeforeUnmount(() => disposeMediaViewer?.())
 onBeforeUnmount(() => window.removeEventListener('module-recovery-failed', showModuleRecovery))
@@ -241,5 +239,5 @@ onBeforeUnmount(() => {
   margin: 0.25rem 0.75rem 0 0;
   padding: 0.4rem 0.6rem;
 }
-:global(.dark) .module-recovery-notice { background: #29201a; color: #ffedd5; }
+:global(.dark .module-recovery-notice) { background: #29201a; color: #ffedd5; }
 </style>

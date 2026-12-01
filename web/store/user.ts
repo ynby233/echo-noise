@@ -53,8 +53,8 @@ export const useUserStore = defineStore("userStore", () => {
                 title: "注册失败",
                 description: response?.msg,
                 icon: "i-fluent-error-circle-16-filled",
-                color: "red",
-                timeout: 2000,
+                color: "error",
+                duration: 2000,
             });
             return false;
         }
@@ -73,8 +73,8 @@ export const useUserStore = defineStore("userStore", () => {
                 title: "登录失败",
                 description: response?.msg,
                 icon: "i-fluent-error-circle-16-filled",
-                color: "red",
-                timeout: 2000,
+                color: "error",
+                duration: 2000,
             });
             return false;
         }
@@ -115,8 +115,8 @@ export const useUserStore = defineStore("userStore", () => {
                     title: "获取系统信息失败",
                     description: response?.msg,
                     icon: "i-fluent-error-circle-16-filled",
-                    color: "red",
-                    timeout: 2000,
+                    color: "error",
+                    duration: 2000,
                 });
             }
             return false;
@@ -142,8 +142,8 @@ export const useUserStore = defineStore("userStore", () => {
                     title: "当前用户未登录",
                     description: response?.msg,
                     icon: "i-fluent-error-circle-16-filled",
-                    color: "red",
-                    timeout: 2000,
+                    color: "error",
+                    duration: 2000,
                 });
             }
             clearUserStatus();

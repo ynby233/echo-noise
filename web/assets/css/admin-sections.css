@@ -323,12 +323,13 @@
 .site-config-card--wide {
   grid-column: 1 / -1;
 }
-.admin-readonly-settings button {
+.admin-readonly-settings button:not([role="combobox"]) {
   display: none !important;
 }
 .admin-readonly-settings input,
 .admin-readonly-settings textarea,
-.admin-readonly-settings select {
+.admin-readonly-settings select,
+.admin-readonly-settings [role="combobox"] {
   cursor: default !important;
 }
 .admin-system-push-summary {

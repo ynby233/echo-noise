@@ -5,7 +5,7 @@
         <div class="flex items-center gap-3">
           <span class="text-sm" :class="theme.mutedText">状态</span>
           <span :class="[notifyEnabled ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400', 'text-sm']">{{ notifyEnabled ? '已启用' : '未启用' }}</span>
-          <template v-if="canManageNotificationState"><UToggle v-model="notifyEnabled" /><UButton size="sm" color="primary" class="admin-action" @click="saveEnabled">保存</UButton></template>
+          <template v-if="canManageNotificationState"><USwitch v-model="notifyEnabled" /><UButton size="sm" color="primary" class="admin-action" @click="saveEnabled">保存</UButton></template>
         </div>
       </template>
     </AdminModuleHeader>
@@ -45,8 +45,8 @@ const load = async () => {
   if (response?.code === 1) Object.assign(notifyConfig, response.data || {})
 }
 const saveEnabled = async () => {
-  try { await saveFrontendSettings({ notifyEnabled: notifyEnabled.value }); toast.add({ title: '成功', description: notifyEnabled.value ? '已开启推送' : '已关闭推送', color: 'green' }) }
-  catch (error: any) { toast.add({ title: '失败', description: error.message || '保存失败', color: 'red' }); await load() }
+  try { await saveFrontendSettings({ notifyEnabled: notifyEnabled.value }); toast.add({ title: '成功', description: notifyEnabled.value ? '已开启推送' : '已关闭推送', color: 'success' }) }
+  catch (error: any) { toast.add({ title: '失败', description: error.message || '保存失败', color: 'error' }); await load() }
 }
 const updateNotifyConfig = (next: any) => Object.assign(notifyConfig, next || {})
 onMounted(() => { void load() })

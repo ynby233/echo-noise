@@ -83,7 +83,7 @@ assert.match(
 
 assert.match(
   useUser,
-  /const logout = async \(\) => \{[\s\S]*?const ok = await userStore\.logout\(\)[\s\S]*?if \(!ok\) \{[\s\S]*?color: 'red'[\s\S]*?return false[\s\S]*?router\.push\('\/'\)[\s\S]*?return true/,
+  /const logout = async \(\) => \{[\s\S]*?const ok = await userStore\.logout\(\)[\s\S]*?if \(!ok\) \{[\s\S]*?color: 'error'[\s\S]*?return false[\s\S]*?router\.push\('\/'\)[\s\S]*?return true/,
   'logout UI must surface failure without navigating away or pretending that the session ended'
 )
 

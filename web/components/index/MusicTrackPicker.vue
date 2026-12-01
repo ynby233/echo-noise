@@ -1,46 +1,48 @@
 <template>
-  <UModal :model-value="true" :ui="{ width: 'sm:max-w-xl' }" @update:model-value="visible => { if (!visible) close() }">
-    <section class="music-picker">
-      <header class="music-picker-header">
-        <h3>上传音乐</h3>
-        <button type="button" class="nw-action-btn nw-tooltip-anchor" data-tooltip="关闭" aria-label="关闭音乐选择" @click="close">
-          <UIcon name="i-mdi-close" class="w-5 h-5" />
-        </button>
-      </header>
-      <p class="music-picker-hint">从已读取的本地音乐库选择歌曲插入笔记。</p>
-      <form class="music-picker-search" @submit.prevent="search">
-        <input v-model="keyword" type="search" placeholder="搜索歌曲、歌手或专辑" aria-label="搜索本地音乐库" />
-        <button type="submit" class="nw-action-btn nw-action-btn--label">搜索</button>
-      </form>
-      <div class="music-picker-body" :aria-busy="loading">
-        <div class="music-picker-results">
-          <ul v-if="library.items.length">
-            <li v-for="track in library.items" :key="track.trackID">
-              <div class="music-picker-details">
-                <strong>{{ track.title || '未命名歌曲' }}</strong>
-                <span>{{ [track.artist, track.album].filter(Boolean).join(' · ') || '未知歌手' }}</span>
-                <span v-if="!track.available">歌曲暂不可用</span>
-              </div>
-              <button type="button" class="nw-action-btn nw-action-btn--label" :disabled="loading || !!error || !track.available" :aria-label="`插入 ${track.title}`" @click="select(track)">插入</button>
-            </li>
-          </ul>
-        </div>
-        <div v-if="loading || error || !library.items.length" class="music-picker-feedback bg-white/95 dark:bg-gray-900/95">
-          <p v-if="loading" role="status">正在读取本地音乐库…</p>
-          <div v-else-if="error" role="alert">
-            <p>{{ error }}</p>
-            <button type="button" class="nw-action-btn nw-action-btn--label" @click="load()">重试</button>
+  <UModal title="上传音乐" v-model:open="open" :ui="{ content: 'sm:max-w-xl' }">
+    <template #content>
+      <section class="music-picker">
+        <header class="music-picker-header">
+          <h3>上传音乐</h3>
+          <button type="button" class="nw-action-btn nw-tooltip-anchor" data-tooltip="关闭" aria-label="关闭音乐选择" @click="close">
+            <UIcon name="i-mdi-close" class="w-5 h-5" />
+          </button>
+        </header>
+        <p class="music-picker-hint">从已读取的本地音乐库选择歌曲插入笔记。</p>
+        <form class="music-picker-search" @submit.prevent="search">
+          <input v-model="keyword" type="search" placeholder="搜索歌曲、歌手或专辑" aria-label="搜索本地音乐库" />
+          <button type="submit" class="nw-action-btn nw-action-btn--label">搜索</button>
+        </form>
+        <div class="music-picker-body" :aria-busy="loading">
+          <div class="music-picker-results">
+            <ul v-if="library.items.length">
+              <li v-for="track in library.items" :key="track.trackID">
+                <div class="music-picker-details">
+                  <strong>{{ track.title || '未命名歌曲' }}</strong>
+                  <span>{{ [track.artist, track.album].filter(Boolean).join(' · ') || '未知歌手' }}</span>
+                  <span v-if="!track.available">歌曲暂不可用</span>
+                </div>
+                <button type="button" class="nw-action-btn nw-action-btn--label" :disabled="loading || !!error || !track.available" :aria-label="`插入 ${track.title}`" @click="select(track)">插入</button>
+              </li>
+            </ul>
           </div>
-          <p v-else role="status">{{ query ? '没有找到匹配的歌曲。' : '本地音乐库暂无歌曲。' }}</p>
+          <div v-if="loading || error || !library.items.length" class="music-picker-feedback bg-white/95 dark:bg-gray-900/95">
+            <p v-if="loading" role="status">正在读取本地音乐库…</p>
+            <div v-else-if="error" role="alert">
+              <p>{{ error }}</p>
+              <button type="button" class="nw-action-btn nw-action-btn--label" @click="load()">重试</button>
+            </div>
+            <p v-else role="status">{{ query ? '没有找到匹配的歌曲。' : '本地音乐库暂无歌曲。' }}</p>
+          </div>
         </div>
-      </div>
-      <footer class="music-picker-footer">
-        <button type="button" class="nw-action-btn nw-action-btn--label" :disabled="loading || page <= 1" @click="changePage(-1)">上一页</button>
-        <span>第 {{ page }} / {{ pageCount }} 页 · {{ library.total }} 首</span>
-        <button type="button" class="nw-action-btn nw-action-btn--label" :disabled="loading || page >= pageCount" @click="changePage(1)">下一页</button>
-        <button type="button" class="nw-action-btn nw-action-btn--label" @click="close">取消</button>
-      </footer>
-    </section>
+        <footer class="music-picker-footer">
+          <button type="button" class="nw-action-btn nw-action-btn--label" :disabled="loading || page <= 1" @click="changePage(-1)">上一页</button>
+          <span>第 {{ page }} / {{ pageCount }} 页 · {{ library.total }} 首</span>
+          <button type="button" class="nw-action-btn nw-action-btn--label" :disabled="loading || page >= pageCount" @click="changePage(1)">下一页</button>
+          <button type="button" class="nw-action-btn nw-action-btn--label" @click="close">取消</button>
+        </footer>
+      </section>
+    </template>
   </UModal>
 </template>
 
@@ -64,7 +66,7 @@ const library = ref<MusicPickerPage>({ items: [], total: 0, page: 1, pageSize })
 const pageCount = computed(() => Math.max(1, Math.ceil(library.value.total / pageSize)))
 const loading = ref(false)
 const error = ref('')
-let closed = false
+const closed = ref(false)
 let sequence = 0
 let controller: AbortController | null = null
 let requestedPage = 1
@@ -74,14 +76,18 @@ const cancel = () => {
   controller = null
 }
 const close = () => {
-  if (closed) return
-  closed = true
+  if (closed.value) return
+  closed.value = true
   cancel()
   library.value = { items: [], total: 0, page: 1, pageSize }
   emit('close')
 }
+const open = computed({
+  get: () => !closed.value,
+  set: (visible: boolean) => { if (!visible) close() },
+})
 const load = async (targetPage = requestedPage, replace = false) => {
-  if (closed || !allowed.value) { close(); return }
+  if (closed.value || !allowed.value) { close(); return }
   if (loading.value && !replace) return
   cancel()
   const current = sequence
@@ -90,7 +96,7 @@ const load = async (targetPage = requestedPage, replace = false) => {
   requestedPage = targetPage
   loading.value = true
   error.value = ''
-  const valid = () => !closed && current === sequence && allowed.value
+  const valid = () => !closed.value && current === sequence && allowed.value
   const params = new URLSearchParams({ q: query.value, page: String(targetPage), pageSize: String(pageSize) })
   try {
     const response = await fetch(`${baseApi}/music/library?${params}`, { credentials: 'include', signal: request.signal })
@@ -125,19 +131,19 @@ const search = () => {
   void load(1, true)
 }
 const changePage = (delta: number) => {
-  if (closed || loading.value) return
+  if (closed.value || loading.value) return
   const targetPage = Math.max(1, Math.min(pageCount.value, page.value + delta))
   if (targetPage === page.value) return
   void load(targetPage)
 }
 const select = (track: MusicPickerTrack) => {
-  if (closed || loading.value || error.value || !allowed.value || !track.available || !library.value.items.includes(track)) return
+  if (closed.value || loading.value || error.value || !allowed.value || !track.available || !library.value.items.includes(track)) return
   emit('select', track)
   close()
 }
 watch([allowed, () => userStore.token, () => userStore.user?.userid], close, { flush: 'sync' })
 onMounted(() => { void load() })
-onBeforeUnmount(() => { closed = true; cancel() })
+onBeforeUnmount(() => { closed.value = true; cancel() })
 </script>
 
 <style scoped>

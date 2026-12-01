@@ -13,6 +13,8 @@ const buildIdentity = String(env.VITE_APP_VERSION || env.APP_VERSION || 'develop
   .slice(0, 64) || 'development'
 
 export default defineNuxtConfig({
+  srcDir: '.',
+  dir: { app: 'app' },
   ssr: false,
   app: {
     head: {
@@ -40,7 +42,7 @@ export default defineNuxtConfig({
           // Keep the full syntax catalog lazy and split its grammar tables across cacheable files.
           manualChunks(id) {
             const language = id.match(/\/highlight\.js\/(?:lib|es)\/languages\/([a-z0-9-]+)\.js$/)?.[1]
-            if (language) return `code-languages-${language[0] < 'g' ? 'a-f' : language[0] < 'p' ? 'g-o' : 'p-z'}`
+            if (language) return `code-languages-${language < 'g' ? 'a-f' : language < 'p' ? 'g-o' : 'p-z'}`
           },
         },
       },
@@ -75,10 +77,28 @@ export default defineNuxtConfig({
   ],
   modules: [
     '@nuxt/ui',
-    '@nuxtjs/tailwindcss',
     '@pinia/nuxt',
     '@vite-pwa/nuxt',
   ],
+  ui: {
+    fonts: false, // The site serves its font files from assets/fonts.
+  },
+  icon: {
+    // Source icons resolve locally. Custom names saved by site admins use Iconify.
+    provider: 'iconify',
+    serverBundle: false,
+    clientBundle: {
+      icons: ['mdi:link-variant'],
+      scan: {
+        globInclude: [
+          'app.vue', 'app.config.ts', '{pages,components,composables,store,config,utils,plugins}/**/*.{vue,ts}',
+          // Includes the defaults used inside UI controls, such as checkmarks and chevrons.
+          'node_modules/@nuxt/ui/dist/shared/*.mjs',
+        ],
+        globExclude: [],
+      },
+    },
+  },
   pwa: {
     registerType: 'prompt',
     strategies: 'injectManifest',

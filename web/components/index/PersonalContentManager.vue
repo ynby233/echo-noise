@@ -2,7 +2,7 @@
   <section class="personal-content" :class="theme?.text || ''">
     <AdminModuleHeader :title="config.title" :description="config.description" :icon="isInteraction ? (isRecycleBin ? 'i-heroicons-archive-box' : 'i-heroicons-chat-bubble-left-right') : (isRecycleBin ? 'i-heroicons-trash' : 'i-heroicons-document-text')" :badge="`${total} 条`" :theme="theme">
       <template #actions>
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton>
       </template>
     </AdminModuleHeader>
 
@@ -10,11 +10,11 @@
 
       <AdminSelectionBar :selected="selected.length" :total="rows.length" :all-selected="allSelected" :disabled="loading || acting" scope-label="全选当前页" @select-all="toggleAll" @clear="selected = []">
         <template #summary>已选 {{ selected.length }} 条内容</template>
-        <UButton class="admin-action" v-if="section === 'notes'" size="sm" color="orange" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchTrashNotes">批量移入回收站</UButton>
-        <UButton class="admin-action" v-if="section === 'interactions'" size="sm" color="orange" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchTrashInteractions">批量移入回收站</UButton>
+        <UButton class="admin-action" v-if="section === 'notes'" size="sm" color="warning" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchTrashNotes">批量移入回收站</UButton>
+        <UButton class="admin-action" v-if="section === 'interactions'" size="sm" color="warning" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchTrashInteractions">批量移入回收站</UButton>
         <UButton class="admin-action" v-if="isRecycleBin" size="sm" color="primary" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchRestore">批量恢复</UButton>
-        <UButton class="admin-action" v-if="section === 'note-recycle-bin'" size="sm" color="red" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchPurgeNotes">批量永久删除</UButton>
-        <UButton class="admin-action" v-if="section === 'interaction-recycle-bin'" size="sm" color="red" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchPurgeInteractions">批量从我的回收站彻底删除</UButton>
+        <UButton class="admin-action" v-if="section === 'note-recycle-bin'" size="sm" color="error" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchPurgeNotes">批量永久删除</UButton>
+        <UButton class="admin-action" v-if="section === 'interaction-recycle-bin'" size="sm" color="error" variant="soft" :disabled="!selected.length" :loading="acting" @click="batchPurgeInteractions">批量从我的回收站彻底删除</UButton>
       </AdminSelectionBar>
 
     <div v-if="loading" class="personal-empty"><UIcon name="i-heroicons-arrow-path" class="animate-spin" />正在读取…</div>
@@ -45,16 +45,16 @@
         <div class="personal-actions">
           <template v-if="section === 'notes'">
             <UButton class="admin-action personal-open-link" size="sm" color="primary" variant="soft" :to="{ path: '/', query: { tab: 'personal', message_id: row.id } }">查看笔记</UButton>
-            <UButton class="admin-action" v-if="!row.is_guestbook" size="sm" color="orange" variant="soft" :loading="acting" @click="trashNote(row)">移入回收站</UButton>
+            <UButton class="admin-action" v-if="!row.is_guestbook" size="sm" color="warning" variant="soft" :loading="acting" @click="trashNote(row)">移入回收站</UButton>
           </template>
           <template v-else-if="section === 'interactions'">
             <UButton v-if="row.can_open_thread" class="admin-action personal-open-link" size="sm" color="primary" variant="soft" :to="{ path: '/', query: { tab: 'latest', message_id: row.message_id, comment_id: row.id } }">查看所在互动串</UButton>
-            <UButton class="admin-action" size="sm" color="orange" variant="soft" :loading="acting" @click="trashInteraction(row)">移入回收站</UButton>
+            <UButton class="admin-action" size="sm" color="warning" variant="soft" :loading="acting" @click="trashInteraction(row)">移入回收站</UButton>
           </template>
           <template v-else-if="isRecycleBin">
             <UButton class="admin-action" v-if="row.can_restore !== false" size="sm" color="primary" variant="soft" :loading="acting" @click="restore(row)">恢复</UButton>
-            <UButton class="admin-action" v-if="section === 'note-recycle-bin'" size="sm" color="red" variant="soft" :loading="acting" @click="purgeNote(row)">永久删除</UButton>
-            <UButton class="admin-action" v-if="section === 'interaction-recycle-bin'" size="sm" color="red" variant="soft" :loading="acting" @click="purge(row)">从我的回收站彻底删除</UButton>
+            <UButton class="admin-action" v-if="section === 'note-recycle-bin'" size="sm" color="error" variant="soft" :loading="acting" @click="purgeNote(row)">永久删除</UButton>
+            <UButton class="admin-action" v-if="section === 'interaction-recycle-bin'" size="sm" color="error" variant="soft" :loading="acting" @click="purge(row)">从我的回收站彻底删除</UButton>
             <span v-if="row.can_restore === false && !row.user_purged" class="text-xs" :class="mutedClass">需先恢复仍在回收站中的所有上级内容</span>
           </template>
         </div>
@@ -64,9 +64,9 @@
     <div class="personal-pager" :class="mutedClass">
       <span>共 {{ total }} 条</span>
       <div>
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="page <= 1" @click="page--; load()">上一页</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="page <= 1" @click="page--; load()">上一页</UButton>
         <span>第 {{ page }} 页</span>
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="page * pageSize >= total" @click="page++; load()">下一页</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="page * pageSize >= total" @click="page++; load()">下一页</UButton>
       </div>
     </div>
     </div>
@@ -161,7 +161,7 @@ const run = async (request: () => Promise<any>) => {
     const succeeded = Number(response?.data?.succeeded || 0)
     const isBatch = response?.data && typeof response.data.succeeded === 'number'
     const description = isBatch ? `成功 ${succeeded} 项，失败 ${failed} 项` : response?.msg
-    toast.add({ title: response?.code !== 1 ? '操作失败' : failed > 0 ? '部分操作未完成' : '操作完成', description, color: response?.code !== 1 ? 'red' : failed > 0 ? 'orange' : 'green' })
+    toast.add({ title: response?.code !== 1 ? '操作失败' : failed > 0 ? '部分操作未完成' : '操作完成', description, color: response?.code !== 1 ? 'error' : failed > 0 ? 'warning' : 'success' })
     if (response?.code === 1) await load()
     return response
   } finally {

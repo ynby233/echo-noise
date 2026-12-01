@@ -34,7 +34,7 @@ assert.match(modal, /getRequest<UnreadAnnouncementPayload>\('announcements\/unre
 assert.match(modal, /第 \{\{ currentIndex \+ 1 \}\} 条 \/ 共 \{\{ snapshotTotal \}\} 条/)
 assert.match(modal, /remainingCount\s*>\s*1[\s\S]*全部已读/)
 assert.match(modal, /isLast[\s\S]*阅读完毕/)
-assert.match(modal, /:prevent-close="true"/)
+assert.match(modal, /:dismissible="false"/)
 assert.match(modal, /announcements\/read-all/)
 
 assert.match(home, /activeTab==='announcements'[\s\S]*<AnnouncementCenter/)

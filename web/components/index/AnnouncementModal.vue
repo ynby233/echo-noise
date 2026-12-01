@@ -1,35 +1,38 @@
 <template>
   <UModal
-    v-model="open"
-    :prevent-close="true"
-    :ui="{ width: 'sm:max-w-2xl', container: 'items-center', base: 'backdrop-blur-sm', background: 'bg-transparent dark:bg-transparent', shadow: 'shadow-none', rounded: 'rounded-none' }"
+    :title="current?.title || '公告'"
+    v-model:open="open"
+    :dismissible="false"
+    :ui="{ content: 'sm:max-w-2xl backdrop-blur-sm bg-transparent dark:bg-transparent shadow-none rounded-none ring-0 overflow-y-auto' }"
   >
-    <UCard v-if="current" class="nw-modal-card" :ui="{ rounded: 'rounded-none', ring: 'ring-0', shadow: 'shadow-none' }">
-      <template #header>
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="modal-heading">
-            <UIcon name="i-heroicons-megaphone" class="modal-heading-icon" />
-            <span>{{ current.title }}</span>
-          </h3>
-          <span class="modal-progress-pill">第 {{ currentIndex + 1 }} 条 / 共 {{ snapshotTotal }} 条</span>
-        </div>
-        <div class="modal-time">{{ formatTime(current.published_at || current.created_at) }}</div>
-      </template>
+    <template #content>
+      <UCard v-if="current" class="nw-modal-card" :ui="{ root: 'rounded-none ring-0 shadow-none' }">
+        <template #header>
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="modal-heading">
+              <UIcon name="i-heroicons-megaphone" class="modal-heading-icon" />
+              <span>{{ current.title }}</span>
+            </h3>
+            <span class="modal-progress-pill">第 {{ currentIndex + 1 }} 条 / 共 {{ snapshotTotal }} 条</span>
+          </div>
+          <div class="modal-time">{{ formatTime(current.published_at || current.created_at) }}</div>
+        </template>
 
-      <div class="modal-content-scroll">
-        <MarkdownRenderer :content="current.content" />
-      </div>
-      <p v-if="actionError" class="modal-error" role="alert">{{ actionError }}</p>
-
-      <template #footer>
-        <div class="modal-footer-actions">
-          <UButton v-if="remainingCount > 1" variant="soft" color="gray" :disabled="acting" @click="markAllRead">全部已读</UButton>
-          <UButton color="orange" :loading="acting" :trailing-icon="isLast ? undefined : 'i-heroicons-arrow-right'" @click="advance">
-            {{ isLast ? '阅读完毕' : '下一条' }}
-          </UButton>
+        <div class="modal-content-scroll">
+          <MarkdownRenderer :content="current.content" />
         </div>
-      </template>
-    </UCard>
+        <p v-if="actionError" class="modal-error" role="alert">{{ actionError }}</p>
+
+        <template #footer>
+          <div class="modal-footer-actions">
+            <UButton v-if="remainingCount > 1" variant="soft" color="neutral" :disabled="acting" @click="markAllRead">全部已读</UButton>
+            <UButton color="primary" :loading="acting" :trailing-icon="isLast ? undefined : 'i-heroicons-arrow-right'" @click="advance">
+              {{ isLast ? '阅读完毕' : '下一条' }}
+            </UButton>
+          </div>
+        </template>
+      </UCard>
+    </template>
   </UModal>
 </template>
 
@@ -139,11 +142,11 @@ onMounted(loadUnreadAnnouncements)
 .modal-heading { display:flex; align-items:center; gap:8px; min-width:0; margin:0; font-size:1.25rem; font-weight:600; line-height:1.4; word-break:break-word; }
 .modal-heading-icon { width:1.25rem; height:1.25rem; flex:none; color:#f97316; }
 .modal-progress-pill { flex:none; padding:2px 10px; border-radius:999px; background:rgba(15,23,42,.06); font-size:12px; font-weight:650; font-variant-numeric:tabular-nums; opacity:.9; }
-:global(.dark) .modal-progress-pill { background:rgba(255,255,255,.10); }
+:global(.dark .modal-progress-pill) { background:rgba(255,255,255,.10); }
 .modal-time { margin-top:6px; font-size:12px; line-height:1.25; opacity:.7; }
 .modal-content-scroll { max-height:min(56vh,560px); overflow-y:auto; overscroll-behavior:contain; padding-right:6px; }
 .modal-error { margin:14px 0 0; padding:9px 11px; border-radius:10px; background:rgba(254,242,242,.9); color:#b91c1c; font-size:13px; }
-:global(.dark) .modal-error { background:rgba(127,29,29,.24); color:#fca5a5; }
+:global(.dark .modal-error) { background:rgba(127,29,29,.24); color:#fca5a5; }
 .modal-footer-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
 @media (max-width:560px) {
   .modal-heading { font-size:1.1rem; }

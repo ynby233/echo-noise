@@ -94,8 +94,8 @@ export const useMessageStore = defineStore("messageStore", () => {
         title: "获取网站配置失败",
         description: response?.msg || "请稍后重试",
         icon: "i-fluent-error-circle-16-filled",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -125,8 +125,8 @@ const updateSiteConfig = async (key: string, value: any) => {
         title: "更新配置失败",
         description: response?.msg,
         icon: "i-fluent-error-circle-16-filled",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -159,8 +159,8 @@ const requestMessagePage = async (query: PageQuery, options: { append: boolean; 
           title: "获取笔记列表失败",
           description: response?.msg || "请稍后重试",
           icon: "i-fluent-error-circle-16-filled",
-          color: "red",
-          timeout: 2000,
+          color: "error",
+          duration: 2000,
         });
       }
       return null;
@@ -194,8 +194,8 @@ const requestMessagePage = async (query: PageQuery, options: { append: boolean; 
         title: "获取笔记列表失败",
         description: "请稍后重试",
         icon: "i-fluent-error-circle-16-filled",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
     }
     return null;
@@ -251,8 +251,8 @@ const locateMessagePage = async (query: PageQuery & { messageId: number }) => {
           title: "删除笔记失败",
           description: response?.msg,
           icon: "i-fluent-error-circle-16-filled",
-          color: "red",
-          timeout: 2000,
+          color: "error",
+          duration: 2000,
         });
         return null;
       }
@@ -278,8 +278,8 @@ const locateMessagePage = async (query: PageQuery & { messageId: number }) => {
           title: "获取消息失败",
           description: response?.msg || "请稍后重试",
           icon: "i-fluent-error-circle-16-filled",
-          color: "red",
-          timeout: 2000,
+          color: "error",
+          duration: 2000,
         });
         return null;
       }
@@ -302,8 +302,8 @@ const locateMessagePage = async (query: PageQuery & { messageId: number }) => {
           title: "更新笔记失败",
           description: response?.msg,
           icon: "i-fluent-error-circle-16-filled",
-          color: "red",
-          timeout: 2000,
+          color: "error",
+          duration: 2000,
         });
         return null;
       }
@@ -330,8 +330,8 @@ const locateMessagePage = async (query: PageQuery & { messageId: number }) => {
           title: "更新私密状态失败",
           description: response?.msg,
           icon: "i-fluent-error-circle-16-filled",
-          color: "red",
-          timeout: 2000,
+          color: "error",
+          duration: 2000,
         });
         return null;
       }
@@ -357,8 +357,8 @@ const locateMessagePage = async (query: PageQuery & { messageId: number }) => {
           title: "更新置顶状态失败",
           description: response?.msg,
           icon: "i-fluent-error-circle-16-filled",
-          color: "red",
-          timeout: 2000,
+          color: "error",
+          duration: 2000,
         });
         return null;
       }
@@ -379,8 +379,8 @@ const locateMessagePage = async (query: PageQuery & { messageId: number }) => {
       toast.add({
         title: "获取标签列表失败",
         description: response?.msg || "请稍后重试",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -404,8 +404,8 @@ const getMessagesByTag = async (tag: string) => {
       toast.add({
         title: "获取标签消息失败",
         description: response?.msg || "请稍后重试",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -428,8 +428,8 @@ const getAllImages = async () => {
       toast.add({
         title: "获取图片列表失败",
         description: response?.msg || "请稍后重试",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -452,8 +452,8 @@ const getNotifyConfig = async () => {
       toast.add({
         title: "获取推送配置失败",
         description: response?.msg || "请稍后重试",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -477,8 +477,8 @@ const updateNotifyConfig = async (config: any) => {
       toast.add({
         title: "更新推送配置失败",
         description: response?.msg || "请稍后重试",
-        color: "red",
-        timeout: 2000,
+        color: "error",
+        duration: 2000,
       });
       return null;
     }
@@ -548,8 +548,8 @@ const createMessage = async (message: Message) => {
     toast.add({
       title: '成功',
       description: '发布成功',
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     });
 
     return response.data;

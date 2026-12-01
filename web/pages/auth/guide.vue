@@ -15,7 +15,7 @@
           <div class="flex flex-col items-center justify-center gap-3 sm:flex-row">
             <UButton color="primary" size="lg" class="w-full sm:w-auto sm:hidden" @click="goLogin">前往登录</UButton>
             <UButton color="primary" size="lg" class="hidden w-full sm:inline-flex sm:w-auto" @click="goHome">返回首页</UButton>
-            <UButton variant="soft" color="gray" size="lg" class="hidden w-full sm:inline-flex sm:w-auto" @click="goLogin">返回登录</UButton>
+            <UButton variant="soft" color="neutral" size="lg" class="hidden w-full sm:inline-flex sm:w-auto" @click="goLogin">返回登录</UButton>
           </div>
         </div>
       </UCard>

@@ -5,7 +5,7 @@
         <div class="admin-setting-title" :class="theme.text">AI 专用凭据</div>
         <p class="admin-setting-desc" :class="theme.mutedText">供 AI 工具使用，MCP 必须使用此凭据。权限与当前账号权限一致，调用受账号登录期限约束，不会增加权限。普通用户和受托管理员均可管理自己的凭据。</p>
       </div>
-      <UButton size="sm" color="gray" variant="soft" class="admin-action" :loading="state.loading" :disabled="state.busy || !accountID" @click="manager.load">刷新列表</UButton>
+      <UButton size="sm" color="neutral" variant="soft" class="admin-action" :loading="state.loading" :disabled="state.busy || !accountID" @click="manager.load">刷新列表</UButton>
     </div>
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="manager.create">
       <div class="flex-1 min-w-0">
@@ -20,7 +20,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <UInput :model-value="state.secret" readonly autocomplete="off" spellcheck="false" aria-label="仅本次显示的 AI 凭据密钥" class="admin-input font-mono flex-1 min-w-0" />
         <UButton size="sm" color="primary" variant="soft" class="admin-action" :loading="copying" @click="copySecret">复制密钥</UButton>
-        <UButton size="sm" color="gray" variant="soft" class="admin-action" @click="manager.clearSecret">已保存，关闭</UButton>
+        <UButton size="sm" color="neutral" variant="soft" class="admin-action" @click="manager.clearSecret">已保存，关闭</UButton>
       </div>
     </div>
     <ul v-if="state.items.length" class="divide-y divide-gray-500/20" aria-label="本人的 AI 凭据">
@@ -29,7 +29,7 @@
           <div class="break-all text-sm font-medium" :class="theme.text">{{ item.name }}</div>
           <div class="text-xs" :class="theme.mutedText">创建时间：{{ formatCreatedAt(item.created_at) }}</div>
         </div>
-        <UButton size="sm" color="red" variant="soft" class="admin-action" :disabled="state.busy || state.loading" @click="revokeCredential(item.id)">撤销</UButton>
+        <UButton size="sm" color="error" variant="soft" class="admin-action" :disabled="state.busy || state.loading" @click="revokeCredential(item.id)">撤销</UButton>
       </li>
     </ul>
     <p v-else-if="!state.loading && !state.error" class="admin-setting-desc" :class="theme.mutedText">暂无 AI 专用凭据</p>
@@ -72,9 +72,9 @@ const copySecret = async () => {
   copying.value = true
   try {
     await writeClipboardText(state.secret)
-    if (current === accountVersion) toast.add({ title: '成功', description: 'AI 凭据已复制到剪贴板', color: 'green' })
+    if (current === accountVersion) toast.add({ title: '成功', description: 'AI 凭据已复制到剪贴板', color: 'success' })
   } catch {
-    if (current === accountVersion) toast.add({ title: '错误', description: '复制失败，请手动复制密钥', color: 'red' })
+    if (current === accountVersion) toast.add({ title: '错误', description: '复制失败，请手动复制密钥', color: 'error' })
   } finally {
     if (current === accountVersion) copying.value = false
   }

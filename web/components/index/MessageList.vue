@@ -24,7 +24,7 @@ toolbox listeners are delegated to modules with their own cleanup. -->
         <component
           :is="props.pageReady && hasActiveFilters ? resolveComponent('UCard') : 'div'"
           :class="props.pageReady && hasActiveFilters ? ['search-card', 'search-results-panel', 'nw-content-panel-surface', 'mb-3', { 'is-dark': isContentDark }] : ''"
-          v-bind="props.pageReady && hasActiveFilters ? { ui: { body: { padding: 'p-5 md:p-6' } } } : {}"
+          v-bind="props.pageReady && hasActiveFilters ? { ui: { body: 'p-5 md:p-6' } } : {}"
         >
           <div v-if="props.pageReady && hasActiveFilters" class="search-results-head nw-content-panel-head">
             <div class="search-results-heading nw-content-panel-heading">
@@ -169,7 +169,7 @@ toolbox listeners are delegated to modules with their own cleanup. -->
                   </span>
                 </div>
                 <div class="toolbox-anchor">
-                  <UButton size="xs" color="gray" variant="ghost" :ui="{ base: 'rounded-full' }" class="tool-open-btn nw-tooltip-anchor" data-tooltip="展开工具" aria-label="展开工具" @click="toggleToolbox(msg.id)">
+                  <UButton size="xs" color="neutral" variant="ghost" :ui="{ base: 'rounded-full' }" class="tool-open-btn nw-tooltip-anchor" data-tooltip="展开工具" aria-label="展开工具" @click="toggleToolbox(msg.id)">
                     <UIcon name="i-heroicons-ellipsis-horizontal" style="font-size: 16px; line-height: 1;" />
                   </UButton>
                   <div class="message-toolbox overlay" v-show="openToolboxId === msg.id">
@@ -306,6 +306,7 @@ import AuthorCard from './AuthorCard.vue'
 import { messageVisibility, messageVisibilityIcon, messageVisibilityLabel } from '~/utils/message-visibility'
 import { validAuthorId } from '~/utils/author-subscriptions'
 import { asyncFeature } from '~/utils/async-feature'
+const toast = useToast()
 const BuiltinComments = asyncFeature(() => import('../comments/BuiltinComments.vue'), '评论')
 import { writeClipboardText } from '~/utils/clipboard'
 import { resolveManagedAttachmentURL } from '~/utils/media-url'
@@ -319,7 +320,6 @@ import { shouldShowVisibilityBadge } from '~/utils/visibility-badge'
 import { useAdminCapabilities } from '~/composables/useAdminCapabilities'
 import { getRequest, postRequest } from '~/utils/api'
 import { useRuntimeConfig } from '#imports'
-import { useToast } from '#ui/composables/useToast'
 const config = useRuntimeConfig()
 const BASE_API = config.public.baseApi || '/api'
 const messageListRoot = ref<HTMLElement | null>(null)
@@ -441,11 +441,11 @@ const scheduleCurrentPageFirstBlockTopScroll = async () => {
 const jumpToPage = async () => {
   const page = Number.parseInt(targetPage.value.trim() || '', 10);
   if (!page || page < 1 || page > totalPages.value || isPageLoading.value) {
-    useToast().add({
+    toast.add({
       title: '页码无效',
       description: `请输入 1-${totalPages.value} 之间的数字`,
-      color: 'orange',
-      timeout: 2000
+      color: 'warning',
+      duration: 2000
     });
     return;
   }
@@ -822,7 +822,7 @@ const refreshList = async () => {
   } catch (error: any) {
     if (disposed || requestId !== listRefreshSeq || error?.name === 'AbortError') return
     console.error('刷新消息列表失败:', error)
-    useToast().add({ title: '加载失败', color: 'red', timeout: 2000 })
+    toast.add({ title: '加载失败', color: 'error', duration: 2000 })
   } finally {
     if (requestId === listRefreshSeq && !disposed) {
       setPageLoading(false)
@@ -847,17 +847,17 @@ const deleteMsg = async (msg: any) => {
     try {
       await message.deleteMessage(id); // 使用 store 中的方法
       message.messages = message.messages.filter(msg => msg.id !== id);
-      useToast().add({
+      toast.add({
         title: '删除成功',
-        color: 'green',
-        timeout: 2000
+        color: 'success',
+        duration: 2000
       });
     } catch (error) {
       console.error('删除失败:', error);
-      useToast().add({
+      toast.add({
         title: '删除失败',
-        color: 'red',
-        timeout: 2000
+        color: 'error',
+        duration: 2000
       });
     }
   }
@@ -904,10 +904,10 @@ const togglePin = async (msg: any) => {
     const res = await message.setPin(msg.id, next, pinScope.value);
     if (res) {
       await refreshList()
-      useToast().add({ title: next ? (pinScope.value === 'personal' ? '已设为个人置顶' : '已设为全站置顶') : (pinScope.value === 'personal' ? '已取消个人置顶' : '已取消全站置顶'), color: 'green', timeout: 1500 });
+      toast.add({ title: next ? (pinScope.value === 'personal' ? '已设为个人置顶' : '已设为全站置顶') : (pinScope.value === 'personal' ? '已取消个人置顶' : '已取消全站置顶'), color: 'success', duration: 1500 });
     }
   } catch (e) {
-    useToast().add({ title: '操作失败', color: 'red', timeout: 2000 });
+    toast.add({ title: '操作失败', color: 'error', duration: 2000 });
   }
   };
 
@@ -1040,7 +1040,7 @@ const loadRoute = async () => {
     messageListRoot.value?.querySelector<HTMLElement>(`.content-container[data-msg-id="${messageId}"]`)?.scrollIntoView({ behavior: 'instant', block: 'start' })
   } catch (error: any) {
     if (controller.signal.aborted || requestId !== listRefreshSeq || disposed) return
-    useToast().add({ title: '加载失败', description: error?.message || '请刷新重试', color: 'red', timeout: 2000 })
+    toast.add({ title: '加载失败', description: error?.message || '请刷新重试', color: 'error', duration: 2000 })
   } finally {
     if (requestId === listRefreshSeq && !disposed) {
       setPageLoading(false)
@@ -1062,7 +1062,7 @@ const navigateToPage = async (page: number) => {
     await scheduleCurrentPageFirstBlockTopScroll()
   } catch (error) {
     if (disposed || requestId !== listRefreshSeq) return
-    useToast().add({ title: '加载失败', color: 'red', timeout: 2000 })
+    toast.add({ title: '加载失败', color: 'error', duration: 2000 })
   } finally {
     if (!disposed && requestId === listRefreshSeq) setPageLoading(false)
   }
@@ -1114,17 +1114,17 @@ const copyContent = async (content: string) => {
   try {
     await writeClipboardText(content);
     // 可以使用 Nuxt 的 toast 提示复制成功
-    useToast().add({
+    toast.add({
       title: '复制成功',
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     });
   } catch (err) {
     console.error('复制失败:', err);
-    useToast().add({
+    toast.add({
       title: '复制失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
   }
 };

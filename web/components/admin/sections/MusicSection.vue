@@ -5,7 +5,7 @@
       <template #actions>
         <div class="music-toolbar">
           <span v-if="!canManage" class="music-badge">只读 · 可搜索和查看</span>
-          <label class="admin-toggle-row"><span>启用播放器</span><UToggle v-model="draft.frontendSettings.musicEnabled" :disabled="writeDisabled" /></label>
+          <label class="admin-toggle-row"><span>启用播放器</span><USwitch v-model="draft.frontendSettings.musicEnabled" :disabled="writeDisabled" /></label>
         </div>
       </template>
     </AdminModuleHeader>
@@ -45,7 +45,7 @@
             </div>
           </div>
           <div class="music-refresh-controls">
-            <label class="music-interval"><span>自动刷新周期</span><USelect v-model="draft.scanIntervalMinutes" class="admin-select music-interval-select" :options="intervalOptions" :disabled="writeDisabled" /></label>
+            <label class="music-interval"><span>自动刷新周期</span><USelect v-model="draft.scanIntervalMinutes" class="admin-select music-interval-select" :items="intervalOptions" :disabled="writeDisabled" /></label>
             <UButton data-testid="music-refresh" size="sm" class="admin-action music-refresh-button" variant="soft" :disabled="writeDisabled || refreshing || config?.scan.state === 'running'" :loading="refreshing" @click="refreshScan">{{ config?.scan.state === 'running' ? '正在刷新' : '刷新目录' }}</UButton>
           </div>
           <div v-if="scanError || config?.scan.metadataFailed || config?.scan.invalidCUE || (ready && config?.rootReadable && config?.toolsReady && config.counts.total === 0 && config.scan.state !== 'running')" class="music-status-notices">
@@ -67,10 +67,10 @@
             </div>
             <div class="music-filters">
               <label class="admin-labeled-field music-search"><span>搜索歌曲 / 艺术家 / 专辑</span><UInput data-testid="music-search" class="admin-input" v-model="search" placeholder="输入关键词" /></label>
-              <label class="admin-labeled-field"><span>格式</span><USelect class="admin-select" v-model="query.format" :options="formatOptions" /></label>
-              <label class="admin-labeled-field"><span>歌词</span><USelect class="admin-select" v-model="query.lyrics" :options="lyricsOptions" /></label>
-              <label class="admin-labeled-field"><span>可用状态</span><USelect class="admin-select" v-model="query.availability" :options="availabilityOptions" /></label>
-              <label class="admin-labeled-field"><span>已保存歌单</span><USelect class="admin-select" v-model="query.selected" :options="selectedOptions" /></label>
+              <label class="admin-labeled-field"><span>格式</span><USelect class="admin-select" :model-value="query.format || 'all'" @update:model-value="query.format = $event === 'all' ? '' : $event" :items="formatOptions" /></label>
+              <label class="admin-labeled-field"><span>歌词</span><USelect class="admin-select" v-model="query.lyrics" :items="lyricsOptions" /></label>
+              <label class="admin-labeled-field"><span>可用状态</span><USelect class="admin-select" v-model="query.availability" :items="availabilityOptions" /></label>
+              <label class="admin-labeled-field"><span>已保存歌单</span><USelect class="admin-select" v-model="query.selected" :items="selectedOptions" /></label>
             </div>
             <p v-if="libraryError" class="text-sm mt-3" role="alert">{{ libraryError }} <UButton size="xs" variant="link" @click="loadLibrary">重试</UButton></p>
             <p v-if="libraryLoading" role="status" class="text-sm mt-3">正在读取音源歌曲…</p>
@@ -107,7 +107,7 @@
                 <div class="music-toolbar music-order-actions">
                   <UButton data-testid="music-move-up" size="xs" variant="soft" :aria-label="`上移 ${track.title}`" :disabled="writeDisabled || index === 0" @click="moveTrack(track.trackID, index - 1)">上移</UButton>
                   <UButton data-testid="music-move-down" size="xs" variant="soft" :aria-label="`下移 ${track.title}`" :disabled="writeDisabled || index === playlist.length - 1" @click="moveTrack(track.trackID, index + 1)">下移</UButton>
-                  <UButton data-testid="music-remove" size="xs" variant="soft" color="gray" :disabled="writeDisabled" @click="removeTrack(track.trackID)">移出歌单</UButton>
+                  <UButton data-testid="music-remove" size="xs" variant="soft" color="neutral" :disabled="writeDisabled" @click="removeTrack(track.trackID)">移出歌单</UButton>
                 </div>
               </li>
             </ol>
@@ -117,13 +117,13 @@
         <summary class="music-preferences-title">播放器展示与播放偏好</summary>
         <fieldset :disabled="writeDisabled" class="music-preferences-grid" :class="{ 'music-preferences-local': draft.frontendSettings.musicSource === 'local' }">
           <section class="music-preference-group"><div class="admin-section-heading"><h3>播放器展示</h3></div><div class="music-display-fields">
-            <label class="admin-labeled-field"><span>展示模式</span><USelect class="admin-select" v-model="embedMode" :options="[{ label: '嵌入', value: 'embed' }, { label: '浮动', value: 'float' }]" :disabled="writeDisabled" /></label>
-            <label class="admin-labeled-field"><span>显示位置</span><USelect class="admin-select" v-model="draft.frontendSettings.musicPosition" :disabled="writeDisabled || embedMode === 'embed'" :options="positionOptions" /></label>
-            <label class="admin-labeled-field"><span>主题</span><USelect class="admin-select" v-model="draft.frontendSettings.musicTheme" :options="themeOptions" :disabled="writeDisabled" /></label>
+            <label class="admin-labeled-field"><span>展示模式</span><USelect class="admin-select" v-model="embedMode" :items="[{ label: '嵌入', value: 'embed' }, { label: '浮动', value: 'float' }]" :disabled="writeDisabled" /></label>
+            <label class="admin-labeled-field"><span>显示位置</span><USelect class="admin-select" v-model="draft.frontendSettings.musicPosition" :disabled="writeDisabled || embedMode === 'embed'" :items="positionOptions" /></label>
+            <label class="admin-labeled-field"><span>主题</span><USelect class="admin-select" v-model="draft.frontendSettings.musicTheme" :items="themeOptions" :disabled="writeDisabled" /></label>
           </div></section>
-          <section class="music-preference-group"><div class="admin-section-heading"><h3>播放偏好</h3></div><div class="music-toggle-grid"><label v-for="item in toggleItems" :key="item.key" class="admin-toggle-row"><span>{{ item.label }}</span><UToggle v-model="draft.frontendSettings[item.key]" :disabled="writeDisabled" /></label></div></section>
+          <section class="music-preference-group"><div class="admin-section-heading"><h3>播放偏好</h3></div><div class="music-toggle-grid"><label v-for="item in toggleItems" :key="item.key" class="admin-toggle-row"><span>{{ item.label }}</span><USwitch v-model="draft.frontendSettings[item.key]" :disabled="writeDisabled" /></label></div></section>
           <section v-if="draft.frontendSettings.musicSource === 'netease'" class="music-preference-group music-resource-settings"><div class="admin-section-heading"><h3>资源加载</h3></div><div class="music-resource-fields">
-            <label class="admin-labeled-field"><span>CDN 源</span><USelect class="admin-select" v-model="cdnPreset" :options="cdnOptions" :disabled="writeDisabled" /></label>
+            <label class="admin-labeled-field"><span>CDN 源</span><USelect class="admin-select" v-model="cdnPreset" :items="cdnOptions" :disabled="writeDisabled" /></label>
             <label v-if="cdnPreset === 'custom'" class="admin-labeled-field"><span>CSS CDN 地址</span><UInput class="admin-input" v-model="draft.frontendSettings.musicCssCdnURL" :disabled="writeDisabled" /></label>
             <label v-if="cdnPreset === 'custom'" class="admin-labeled-field"><span>JS CDN 地址</span><UInput class="admin-input" v-model="draft.frontendSettings.musicJsCdnURL" :disabled="writeDisabled" /></label>
           </div></section>
@@ -139,13 +139,13 @@
           <p class="text-xs">保存后所有访客共用此来源和歌单；关闭或本地歌单为空时不播放音乐。</p>
         </div>
         <div class="music-toolbar music-save-actions">
-          <UButton data-testid="music-reload" size="sm" class="admin-action" variant="soft" color="gray" :disabled="loading || saving" @click="reload">重新加载</UButton>
+          <UButton data-testid="music-reload" size="sm" class="admin-action" variant="soft" color="neutral" :disabled="loading || saving" @click="reload">重新加载</UButton>
           <UButton data-testid="music-save" size="sm" class="admin-action" color="primary" :disabled="writeDisabled || conflict || loading" :loading="saving" @click="save">保存配置</UButton>
         </div>
       </div>
       <div v-if="confirmReload" class="admin-form-section mt-3" role="alertdialog" aria-label="重新加载音乐配置" aria-describedby="music-reload-description">
         <p id="music-reload-description">重新加载将覆盖未保存的音乐配置和歌单草稿。</p>
-        <div class="music-toolbar mt-3"><UButton data-testid="music-confirm-reload" size="sm" @click="discardDraft">确认重新加载</UButton><UButton data-testid="music-cancel-reload" size="sm" variant="soft" color="gray" @click="confirmReload = false">取消</UButton></div>
+        <div class="music-toolbar mt-3"><UButton data-testid="music-confirm-reload" size="sm" @click="discardDraft">确认重新加载</UButton><UButton data-testid="music-cancel-reload" size="sm" variant="soft" color="neutral" @click="confirmReload = false">取消</UButton></div>
       </div>
     </div>
   </section>
@@ -173,7 +173,7 @@ const writeDisabled = computed(() => !canManage.value || !ready.value || saving.
 const pageCount = computed(() => Math.max(1, Math.ceil(library.value.total / query.pageSize)))
 const sourceOptions = [{ label: '网易云音乐', value: 'netease' }, { label: '本地音乐库', value: 'local' }]
 const intervalOptions = [15, 30, 60, 360, 1440].map(value => ({ label: value < 60 ? `${value} 分钟` : `${value / 60} 小时`, value }))
-const formatOptions = [{ label: '全部格式', value: '' }, ...['mp3', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wav', 'opus', 'ape', 'wma', 'aif', 'aiff', 'alac', 'tak'].map(value => ({ label: value.toUpperCase(), value }))]
+const formatOptions = [{ label: '全部格式', value: 'all' }, ...['mp3', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wav', 'opus', 'ape', 'wma', 'aif', 'aiff', 'alac', 'tak'].map(value => ({ label: value.toUpperCase(), value }))]
 const lyricsOptions = [{ label: '全部', value: 'all' }, { label: '有歌词', value: 'yes' }, { label: '无歌词', value: 'no' }]
 const availabilityOptions = [{ label: '全部', value: 'all' }, { label: '可用', value: 'available' }, { label: '失效', value: 'unavailable' }]
 const selectedOptions = [{ label: '全部', value: 'all' }, { label: '已保存', value: 'yes' }, { label: '未保存', value: 'no' }]

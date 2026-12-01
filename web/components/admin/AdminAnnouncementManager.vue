@@ -2,7 +2,7 @@
   <div class="admin-card announcement-manager" :class="[theme?.cardBg, theme?.border]">
     <AdminModuleHeader title="公告管理" description="创建草稿，确认内容后发布；已发布公告需先撤回才能删除。" icon="i-heroicons-megaphone" :badge="`共 ${total} 条`" :theme="theme">
       <template #actions>
-        <UButton size="sm" class="admin-action" :loading="loading" color="gray" variant="soft" icon="i-heroicons-arrow-path" @click="loadAnnouncements">刷新</UButton>
+        <UButton size="sm" class="admin-action" :loading="loading" color="neutral" variant="soft" icon="i-heroicons-arrow-path" @click="loadAnnouncements">刷新</UButton>
       </template>
     </AdminModuleHeader>
 
@@ -19,12 +19,12 @@
 
       <div class="announcement-results"><div class="announcement-filter">
         <label for="announcement-status" class="text-xs" :class="theme?.mutedText">公告状态</label>
-        <USelect id="announcement-status" v-model="statusFilter" :options="statusOptions" class="admin-select w-32" @change="changeFilter" />
+        <USelect id="announcement-status" v-model="statusFilter" :items="statusOptions" class="admin-select w-32" @update:model-value="changeFilter" />
         <span class="text-xs" :class="theme?.mutedText">已发布公告需先撤回才能删除</span>
       </div>
       <AdminSelectionBar :selected="selectedIds.length" :total="deletableItems.length" :all-selected="allDeletableSelected" :disabled="loading || deletingBatch" scope-label="全选当前页可删除项" @select-all="selectAllDeletable" @clear="selectedIds = []">
         <template #summary>已选 {{ selectedIds.length }} 条公告</template>
-        <UButton class="admin-action" size="sm" color="red" variant="soft" icon="i-heroicons-trash" :loading="deletingBatch" :disabled="selectedIds.length === 0" @click="batchDelete">批量删除</UButton>
+        <UButton class="admin-action" size="sm" color="error" variant="soft" icon="i-heroicons-trash" :loading="deletingBatch" :disabled="selectedIds.length === 0" @click="batchDelete">批量删除</UButton>
       </AdminSelectionBar>
 
       <div v-if="loading && !items.length" class="text-sm" :class="theme?.mutedText">正在加载公告…</div>
@@ -46,7 +46,7 @@
               <div class="flex items-center gap-2 flex-wrap min-w-0">
                 <div class="announcement-card-title text-sm font-semibold" :class="theme?.text">{{ item.title }}</div>
                 <UBadge class="admin-badge" :color="statusColor(item.status)" size="xs" variant="soft">{{ statusLabel(item.status) }}</UBadge>
-                <UBadge class="admin-badge" v-if="item.revision > 1" color="blue" size="xs" variant="soft">修订 {{ item.revision }}</UBadge>
+                <UBadge class="admin-badge" v-if="item.revision > 1" color="info" size="xs" variant="soft">修订 {{ item.revision }}</UBadge>
               </div>
               <div class="text-xs whitespace-nowrap" :class="theme?.mutedText">{{ formatDate(item.updated_at) }}</div>
             </div>
@@ -61,64 +61,70 @@
               <span class="text-xs text-emerald-500">成功 {{ item.push_summary?.sent || 0 }}</span>
               <span class="text-xs" :class="theme?.mutedText">跳过 {{ item.push_summary?.skipped || 0 }}</span>
               <span class="text-xs" :class="(item.push_summary?.failed || 0) > 0 ? 'text-red-500 font-semibold' : theme?.mutedText">失败 {{ item.push_summary?.failed || 0 }}</span>
-              <UButton class="admin-action" v-if="item.status === 'published' && (item.push_summary?.failed || 0) > 0" size="sm" color="red" variant="soft" @click="retryFailedPush(item)">重试失败项</UButton>
+              <UButton class="admin-action" v-if="item.status === 'published' && (item.push_summary?.failed || 0) > 0" size="sm" color="error" variant="soft" @click="retryFailedPush(item)">重试失败项</UButton>
             </div>
 
             <div class="announcement-card-actions mt-2">
-              <UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-pencil-square" @click="openEdit(item)">编辑</UButton>
+              <UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-pencil-square" @click="openEdit(item)">编辑</UButton>
               <UButton class="admin-action" v-if="item.status === 'draft'" size="sm" color="primary" variant="solid" icon="i-heroicons-paper-airplane" @click="openPublish(item)">发布</UButton>
-              <UButton class="admin-action" v-else-if="item.status === 'published'" size="sm" color="orange" variant="soft" icon="i-heroicons-arrow-uturn-left" @click="withdraw(item)">撤回</UButton>
+              <UButton class="admin-action" v-else-if="item.status === 'published'" size="sm" color="warning" variant="soft" icon="i-heroicons-arrow-uturn-left" @click="withdraw(item)">撤回</UButton>
               <UButton class="admin-action" v-else-if="item.status === 'withdrawn'" size="sm" color="primary" variant="soft" icon="i-heroicons-paper-airplane" @click="openPublish(item)">恢复发布</UButton>
-              <UButton class="admin-action" v-if="isDeletable(item)" size="sm" color="red" variant="soft" icon="i-heroicons-trash" @click="deleteOne(item)">删除</UButton>
+              <UButton class="admin-action" v-if="isDeletable(item)" size="sm" color="error" variant="soft" icon="i-heroicons-trash" @click="deleteOne(item)">删除</UButton>
             </div>
           </div>
         </div>
       </div>
 
       <div v-if="totalPages > 1" class="flex items-center justify-center gap-3 mt-3">
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="page <= 1 || loading" @click="goPage(page - 1)">上一页</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="page <= 1 || loading" @click="goPage(page - 1)">上一页</UButton>
         <span class="text-xs" :class="theme?.mutedText">第 {{ page }} / {{ totalPages }} 页</span>
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="page >= totalPages || loading" @click="goPage(page + 1)">下一页</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="page >= totalPages || loading" @click="goPage(page + 1)">下一页</UButton>
       </div>
     </div></div>
 
-    <UModal v-model="editOpen" :ui="{ width: 'sm:max-w-2xl' }">
-      <UCard class="admin-dialog" :class="theme?.cardBg">
-        <template #header>
-          <div class="font-semibold" :class="theme?.text">编辑公告</div>
-        </template>
+    <UModal
+      v-model:open="editOpen"
+      title="编辑公告"
+      :close="false"
+      description="修改公告标题和正文。"
+      class="admin-dialog"
+      :class="theme?.cardBg"
+      :ui="{ content: 'sm:max-w-2xl', description: 'sr-only', title: theme?.text, footer: 'justify-end' }"
+    >
+      <template #body>
         <div class="flex flex-col gap-3">
           <UInput class="admin-input" v-model="editForm.title" maxlength="100" placeholder="公告标题" />
           <UTextarea class="admin-textarea" v-model="editForm.content" :rows="10" placeholder="公告正文，支持 Markdown" />
           <label v-if="editingItem?.status === 'published'" class="announcement-toggle-control rounded-lg border p-3" :class="[theme?.border, theme?.subtleBg]">
-            <UToggle v-model="editForm.renotify" />
+            <USwitch v-model="editForm.renotify" />
             <span>
               <strong class="text-sm" :class="theme?.text">重新通知</strong>
               <small class="text-xs" :class="theme?.mutedText">开启后，该公告会在站内重新标记为未读；VoceChat 不会重复推送。</small>
             </span>
           </label>
         </div>
-        <template #footer>
-          <div class="flex items-center justify-end gap-2">
-            <UButton size="sm" class="admin-action" variant="soft" color="gray" @click="editOpen=false">取消</UButton>
-            <UButton size="sm" class="admin-action" color="primary" variant="solid" :loading="savingEdit" @click="saveEdit">保存修改</UButton>
-          </div>
-        </template>
-      </UCard>
+      </template>
+      <template #footer>
+        <UButton size="sm" class="admin-action" variant="soft" color="neutral" @click="editOpen=false">取消</UButton>
+        <UButton size="sm" class="admin-action" color="primary" variant="solid" :loading="savingEdit" @click="saveEdit">保存修改</UButton>
+      </template>
     </UModal>
 
-    <UModal v-model="publishOpen" :ui="{ width: 'sm:max-w-lg' }">
-      <UCard class="admin-dialog" :class="theme?.cardBg">
-        <template #header>
-          <div class="font-semibold" :class="theme?.text">{{ publishingItem?.status === 'withdrawn' ? '恢复发布公告' : '发布公告' }}</div>
-        </template>
-        <div class="flex flex-col gap-3">
-          <p class="text-sm" :class="theme?.text">{{ publishingItem?.status === 'withdrawn'
+    <UModal
+      v-model:open="publishOpen"
+      :title="publishingItem?.status === 'withdrawn' ? '恢复发布公告' : '发布公告'"
+      :close="false"
+      :description="publishingItem?.status === 'withdrawn'
             ? `确认恢复发布“${publishingItem?.title}”吗？恢复后仅重新公开，不改变原有已读状态。`
-            : `确认发布“${publishingItem?.title}”吗？发布后会立即进入前台未读公告。`
-          }}</p>
+            : `确认发布“${publishingItem?.title}”吗？发布后会立即进入前台未读公告。`"
+      class="admin-dialog"
+      :class="theme?.cardBg"
+      :ui="{ content: 'sm:max-w-lg', title: theme?.text, footer: 'justify-end' }"
+    >
+      <template #body>
+        <div class="flex flex-col gap-3">
           <label v-if="publishingItem?.status === 'draft'" class="announcement-toggle-control rounded-lg border p-3" :class="[theme?.border, theme?.subtleBg]">
-            <UToggle v-model="publishPushEnabled" />
+            <USwitch v-model="publishPushEnabled" />
             <span>
               <strong class="text-sm" :class="theme?.text">公告推送</strong>
               <small class="text-xs" :class="theme?.mutedText">向所有已开启“接收 VoceChat 推送”的用户建立持久化投递任务。</small>
@@ -126,13 +132,11 @@
           </label>
           <p v-else class="text-xs" :class="theme?.mutedText">恢复发布不会重置已读状态，也不会重复发送 VoceChat。</p>
         </div>
-        <template #footer>
-          <div class="flex items-center justify-end gap-2">
-            <UButton size="sm" class="admin-action" variant="soft" color="gray" @click="publishOpen=false">取消</UButton>
-            <UButton size="sm" class="admin-action" color="primary" :loading="publishing" @click="publish">确认发布</UButton>
-          </div>
-        </template>
-      </UCard>
+      </template>
+      <template #footer>
+        <UButton size="sm" class="admin-action" variant="soft" color="neutral" @click="publishOpen=false">取消</UButton>
+        <UButton size="sm" class="admin-action" color="primary" :loading="publishing" @click="publish">确认发布</UButton>
+      </template>
     </UModal>
   </div>
 </template>
@@ -141,7 +145,7 @@
 import AdminSelectionBar from '~/components/admin/AdminSelectionBar.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { deleteRequest, getRequest, postRequest, putRequest } from '~/utils/api'
-import { useToast } from '#ui/composables/useToast'
+import { useToast } from '#imports'
 
 type PushSummary = { total?: number; pending?: number; processing?: number; sent?: number; failed?: number; skipped?: number }
 type AdminAnnouncement = {
@@ -191,7 +195,7 @@ const isDeletable = (item: AdminAnnouncement) => item.status === 'draft' || item
 const deletableItems = computed(() => items.value.filter(isDeletable))
 const allDeletableSelected = computed(() => deletableItems.value.length > 0 && deletableItems.value.every((item) => selectedIds.value.includes(item.id)))
 
-const notify = (title: string, description: string, color: 'green' | 'red' | 'orange' = 'green') => toast.add({ title, description, color, timeout: 2200 })
+const notify = (title: string, description: string, color: 'success' | 'error' | 'warning' = 'success') => toast.add({ title, description, color, duration: 2200 })
 const loadAnnouncements = async () => {
   loading.value = true
   try {
@@ -202,7 +206,7 @@ const loadAnnouncements = async () => {
     page.value = Math.max(1, Number(response.data?.page || page.value))
     selectedIds.value = selectedIds.value.filter((id) => items.value.some((item) => item.id === id && isDeletable(item)))
   } catch (error: any) {
-    notify('公告加载失败', error?.message || '请稍后重试', 'red')
+    notify('公告加载失败', error?.message || '请稍后重试', 'error')
   } finally {
     loading.value = false
   }
@@ -223,7 +227,7 @@ const createDraft = async () => {
     await loadAnnouncements()
     notify('草稿已保存', '确认内容后可从列表发布。')
   } catch (error: any) {
-    notify('保存失败', error?.message || '公告草稿未保存', 'red')
+    notify('保存失败', error?.message || '公告草稿未保存', 'error')
   } finally { creating.value = false }
 }
 
@@ -246,7 +250,7 @@ const batchDelete = async () => {
     await loadAnnouncements()
     notify('批量删除完成', `已删除 ${deleted} 条${skipped ? `，跳过 ${skipped} 条不可删除公告` : ''}`)
   } catch (error: any) {
-    notify('批量删除失败', error?.message || '请稍后重试', 'red')
+    notify('批量删除失败', error?.message || '请稍后重试', 'error')
   } finally { deletingBatch.value = false }
 }
 const deleteOne = async (item: AdminAnnouncement) => {
@@ -256,7 +260,7 @@ const deleteOne = async (item: AdminAnnouncement) => {
     if (!response || response.code !== 1) throw new Error(response?.msg || '删除失败')
     await loadAnnouncements()
     notify('公告已删除', item.title)
-  } catch (error: any) { notify('删除失败', error?.message || '请稍后重试', 'red') }
+  } catch (error: any) { notify('删除失败', error?.message || '请稍后重试', 'error') }
 }
 
 const openEdit = (item: AdminAnnouncement) => {
@@ -277,7 +281,7 @@ const saveEdit = async () => {
     editOpen.value = false
     await loadAnnouncements()
     notify('公告已更新', editForm.renotify ? '已在站内重新标记为未读，VoceChat 未重复推送。' : '已保留原有已读状态。')
-  } catch (error: any) { notify('保存失败', error?.message || '请稍后重试', 'red') }
+  } catch (error: any) { notify('保存失败', error?.message || '请稍后重试', 'error') }
   finally { savingEdit.value = false }
 }
 
@@ -301,29 +305,29 @@ const publish = async () => {
         ? '已保留原有已读状态，VoceChat 未重复推送。'
         : (publishPushEnabled.value ? 'VoceChat 持久化投递任务已建立。' : '公告已进入前台未读列表。')
     )
-  } catch (error: any) { notify('发布失败', error?.message || '请稍后重试', 'red') }
+  } catch (error: any) { notify('发布失败', error?.message || '请稍后重试', 'error') }
   finally { publishing.value = false }
 }
 const withdraw = async (item: AdminAnnouncement) => {
   if (!window.confirm(`确定撤回“${item.title}”吗？`)) return
   const response = await postRequest<any>(`admin/announcements/${item.id}/withdraw`, {}, { credentials: 'include', silent: true })
-  if (!response || response.code !== 1) { notify('撤回失败', response?.msg || '请稍后重试', 'red'); return }
+  if (!response || response.code !== 1) { notify('撤回失败', response?.msg || '请稍后重试', 'error'); return }
   await loadAnnouncements()
-  notify('公告已撤回', '前台不再显示该公告。', 'orange')
+  notify('公告已撤回', '前台不再显示该公告。', 'warning')
 }
 const retryFailedPush = async (item: AdminAnnouncement) => {
   const response = await postRequest<any>(`admin/announcements/${item.id}/retry-push`, {}, { credentials: 'include', silent: true })
-  if (!response || response.code !== 1) { notify('重试失败', response?.msg || '请稍后重试', 'red'); return }
+  if (!response || response.code !== 1) { notify('重试失败', response?.msg || '请稍后重试', 'error'); return }
   await loadAnnouncements()
   notify('失败项已重新排队', `共 ${Number(response.data?.retried_count || 0)} 条。`)
 }
 
 const statusLabel = (status: string) => ({ draft: '草稿', published: '已发布', withdrawn: '已撤回' }[status] || status)
-type StatusBadgeColor = 'gray' | 'green' | 'orange'
+type StatusBadgeColor = 'neutral' | 'success' | 'warning'
 const statusColor = (status: string): StatusBadgeColor => {
-  if (status === 'published') return 'green'
-  if (status === 'withdrawn') return 'orange'
-  return 'gray'
+  if (status === 'published') return 'success'
+  if (status === 'withdrawn') return 'warning'
+  return 'neutral'
 }
 const excerpt = (content: string) => String(content || '').replace(/\s+/g, ' ').trim().slice(0, 160)
 const formatDate = (value?: string) => {

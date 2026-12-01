@@ -1,10 +1,15 @@
 <template>
-  <UModal :model-value="modelValue" :ui="{ width: 'sm:max-w-2xl' }" @update:model-value="setOpen">
-    <div class="admin-dialog image-cropper-panel p-4">
-      <div class="mb-3">
-        <h3 class="text-base font-semibold">{{ title }}</h3>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">拖动图片调整位置，使用滑块缩放；100% 为完整覆盖裁切框的最小比例。</p>
-      </div>
+  <UModal
+    :open="modelValue"
+    :title="title"
+    description="拖动图片调整位置，使用滑块缩放；100% 为完整覆盖裁切框的最小比例。"
+    :close="false"
+    :dismissible="!processing"
+    class="admin-dialog"
+    :ui="{ content: 'sm:max-w-2xl', footer: 'justify-end' }"
+    @update:open="setOpen"
+  >
+    <template #body>
       <div
         ref="viewportRef"
         class="image-cropper-viewport"
@@ -32,16 +37,16 @@
         <span class="w-12 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400">{{ Math.round(zoom * 100) }}%</span>
       </label>
       <p v-if="errorMessage" class="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">{{ errorMessage }}</p>
-      <div class="mt-5 flex justify-end gap-2">
-        <UButton size="sm" class="admin-action" color="gray" variant="soft" :disabled="processing" @click="setOpen(false)">取消</UButton>
-        <UButton size="sm" class="admin-action" color="primary" :loading="processing" :disabled="!ready" @click="confirmCrop">裁切并使用</UButton>
-      </div>
-    </div>
+    </template>
+    <template #footer>
+      <UButton size="sm" class="admin-action" color="neutral" variant="soft" :disabled="processing" @click="setOpen(false)">取消</UButton>
+      <UButton size="sm" class="admin-action" color="primary" :loading="processing" :disabled="!ready" @click="confirmCrop">裁切并使用</UButton>
+    </template>
   </UModal>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch, type CSSProperties } from 'vue'
+import { computed, ref, watch, type CSSProperties } from 'vue'
 
 const props = withDefaults(defineProps<{
   modelValue: boolean
@@ -74,7 +79,6 @@ const lastPointerX = ref(0)
 const lastPointerY = ref(0)
 const processing = ref(false)
 const errorMessage = ref('')
-let resizeObserver: ResizeObserver | null = null
 
 const baseScale = computed(() => {
   if (!naturalWidth.value || !naturalHeight.value || !viewportWidth.value || !viewportHeight.value) return 1
@@ -98,26 +102,20 @@ const clampOffsets = () => {
 }
 
 const measureViewport = () => {
-  const rect = viewportRef.value?.getBoundingClientRect()
-  viewportWidth.value = rect?.width || 0
-  viewportHeight.value = rect?.height || 0
+  viewportWidth.value = viewportRef.value?.clientWidth || 0
+  viewportHeight.value = viewportRef.value?.clientHeight || 0
   clampOffsets()
 }
 
-const resetCrop = async () => {
+const resetCrop = () => {
+  activePointer.value = null
   errorMessage.value = ''
   zoom.value = 1
   offsetX.value = 0
   offsetY.value = 0
   naturalWidth.value = 0
   naturalHeight.value = 0
-  await nextTick()
-  resizeObserver?.disconnect()
-  if (viewportRef.value) {
-    resizeObserver = new ResizeObserver(measureViewport)
-    resizeObserver.observe(viewportRef.value)
-  }
-  measureViewport()
+  if (imageRef.value?.complete) onImageLoad()
 }
 
 const onImageLoad = () => {
@@ -181,20 +179,20 @@ const confirmCrop = async () => {
   }
 }
 
-watch(() => props.modelValue, (open) => {
+watch([() => props.modelValue, () => props.src], ([open]) => {
   if (open) resetCrop()
-  else resizeObserver?.disconnect()
-}, { immediate: true })
-watch(() => props.src, () => {
-  if (props.modelValue) resetCrop()
-})
+}, { immediate: true, flush: 'post' })
+watch(viewportRef, (viewport, _, onCleanup) => {
+  measureViewport()
+  if (!viewport) return
+  const observer = new ResizeObserver(measureViewport)
+  observer.observe(viewport)
+  onCleanup(() => observer.disconnect())
+}, { flush: 'post' })
 watch(zoom, clampOffsets)
-
-onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
 
 <style scoped>
-.image-cropper-panel { width: 100%; max-width: 100%; box-sizing: border-box; }
 .image-cropper-viewport {
   width: 100%;
   position: relative;

@@ -17,7 +17,7 @@
       </span>
     </div>
     <div class="admin-selection-actions">
-      <UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-x-mark" :disabled="disabled || selected === 0" @click="emit('clear')">取消选择</UButton>
+      <UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-x-mark" :disabled="disabled || selected === 0" @click="emit('clear')">取消选择</UButton>
       <slot />
     </div>
   </div>

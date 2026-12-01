@@ -71,7 +71,7 @@ assert.match(audit, /导出当前筛选结果/)
 assert.match(audit, /导出审计失败/)
 assert.match(
   adminStyles,
-  /:is\(\.admin-input input, \.admin-select select\)\s*\{[^}]*height:\s*var\(--admin-control-height\)/,
+  /:is\(\.admin-input input, button\.admin-select\)\s*\{[^}]*height:\s*var\(--admin-control-height\)/,
   'fixed field heights must target input/select components so native capability checkboxes stay square and clickable'
 )
 assert.doesNotMatch(adminStyles, /input\[type="(?:checkbox|radio)"\][^{]*\{[^}]*(?:min-height|height):/)

@@ -1,4 +1,8 @@
 {
   // https://nuxt.com/docs/guide/concepts/typescript
-  "extends": "./.nuxt/tsconfig.json"
+  "extends": "./.nuxt/tsconfig.json",
+  "compilerOptions": {
+    // Preserve the project's Nuxt 3 indexed-access checks during the UI migration.
+    "noUncheckedIndexedAccess": false
+  }
 }

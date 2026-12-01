@@ -8,7 +8,7 @@
       :accent="recycleBin ? 'warning' : 'primary'"
       :theme="theme"
     >
-      <template #actions><UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton></template>
+      <template #actions><UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton></template>
     </AdminModuleHeader>
 
     <div class="manager-body">
@@ -18,27 +18,27 @@
           <p class="mt-1 text-xs leading-5" :class="mutedClass">期限按每条互动移入回收站的时间实时计算；缩短期限会影响已有内容。</p>
         </div>
         <div class="policy-controls">
-          <USelect v-model="retentionDays" :options="retentionOptions" class="admin-select w-44" :disabled="savingPolicy" @change="savePolicy" />
-          <label class="notify-toggle"><span>站长删除时通知作者</span><UToggle v-model="notifyByPrimary" :disabled="savingPolicy" @change="savePolicy" /></label>
+          <USelect v-model="retentionDays" :items="retentionOptions" class="admin-select w-44" :disabled="savingPolicy" @update:model-value="savePolicy" />
+          <label class="notify-toggle"><span>站长删除时通知作者</span><USwitch v-model="notifyByPrimary" :disabled="savingPolicy" @update:model-value="savePolicy" /></label>
         </div>
       </div>
 
       <div class="filter-card" :class="borderClass">
         <label class="filter-field"><span>互动内容</span><UInput class="admin-input" v-model="filters.q" placeholder="搜索互动内容" @keyup.enter="applyFilters" /></label>
-        <label class="filter-field"><span>互动类型</span><USelect class="admin-select" v-model="filters.kind" :options="kindOptions" @change="applyFilters" /></label>
-        <label class="filter-field"><span>作者 ID</span><UInput class="admin-input" v-model="filters.authorId" type="number" placeholder="作者 ID" @keyup.enter="applyFilters" /></label>
-        <label v-if="recycleBin" class="filter-field"><span>删除原因</span><USelect class="admin-select" v-model="filters.reason" :options="reasonOptions" @change="applyFilters" /></label>
+        <label class="filter-field"><span>互动类型</span><USelect class="admin-select" :model-value="filters.kind || 'all'" :items="kindOptions" @update:model-value="setSelectFilter('kind', $event)" /></label>
+        <label class="filter-field"><span>作者 ID</span><UInput class="admin-input" :model-value="filters.authorId" type="number" placeholder="作者 ID" @update:model-value="filters.authorId = String($event ?? '')" @keyup.enter="applyFilters" /></label>
+        <label v-if="recycleBin" class="filter-field"><span>删除原因</span><USelect class="admin-select" :model-value="filters.reason || 'all'" :items="reasonOptions" @update:model-value="setSelectFilter('reason', $event)" /></label>
         <div class="filter-actions">
           <UButton size="sm" class="admin-action" color="primary" variant="solid" @click="applyFilters">应用筛选</UButton>
-          <UButton size="sm" class="admin-action" color="gray" variant="soft" @click="resetFilters">清空条件</UButton>
+          <UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="resetFilters">清空条件</UButton>
         </div>
       </div>
 
       <AdminSelectionBar v-if="canSelectForBatch" :selected="selected.length" :total="rows.length" :all-selected="allSelected" :disabled="loading || actionLoading" scope-label="全选当前页" @select-all="toggleAll" @clear="selected = []">
         <template #summary>已选 {{ selected.length }} 条互动</template>
-        <UButton class="admin-action" v-if="!recycleBin && canTrash" size="sm" color="orange" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchTrash">批量移入回收站</UButton>
+        <UButton class="admin-action" v-if="!recycleBin && canTrash" size="sm" color="warning" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchTrash">批量移入回收站</UButton>
         <UButton class="admin-action" v-if="recycleBin && canRestore" size="sm" color="primary" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchRestore">批量恢复</UButton>
-        <UButton class="admin-action" v-if="recycleBin && canDeletePermanently" size="sm" color="red" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchPermanentDelete">批量永久删除</UButton>
+        <UButton class="admin-action" v-if="recycleBin && canDeletePermanently" size="sm" color="error" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchPermanentDelete">批量永久删除</UButton>
       </AdminSelectionBar>
 
       <div v-if="loading" class="empty"><UIcon name="i-heroicons-arrow-path" class="animate-spin" />正在读取互动…</div>
@@ -69,9 +69,9 @@
           <div class="interaction-actions">
             <UButton class="admin-action" v-if="!recycleBin && canEdit && row.can_edit" size="sm" color="primary" variant="soft" :loading="actionLoading" @click="editBody(row)">编辑正文</UButton>
             <UButton class="admin-action" v-if="!recycleBin && canChangeVisibility && row.can_change_visibility" size="sm" color="primary" variant="soft" :loading="actionLoading" @click="changeVisibility(row)">调整可见性</UButton>
-            <UButton class="admin-action" v-if="!recycleBin && canTrash && row.can_trash" size="sm" color="orange" variant="soft" :loading="actionLoading" @click="trash(row)">移入回收站</UButton>
+            <UButton class="admin-action" v-if="!recycleBin && canTrash && row.can_trash" size="sm" color="warning" variant="soft" :loading="actionLoading" @click="trash(row)">移入回收站</UButton>
             <UButton class="admin-action" v-if="recycleBin && canRestore && row.can_restore && !row.user_purged" size="sm" color="primary" variant="soft" :loading="actionLoading" @click="restore(row)">恢复</UButton>
-            <UButton class="admin-action" v-if="recycleBin && canDeletePermanently && row.can_permanently_delete" size="sm" color="red" variant="soft" :loading="actionLoading" @click="removePermanently(row)">永久删除</UButton>
+            <UButton class="admin-action" v-if="recycleBin && canDeletePermanently && row.can_permanently_delete" size="sm" color="error" variant="soft" :loading="actionLoading" @click="removePermanently(row)">永久删除</UButton>
             <span v-if="recycleBin && !row.can_restore && !row.user_purged" class="text-xs" :class="mutedClass">需先恢复仍在回收站中的所有上级内容</span>
           </div>
         </article>
@@ -79,7 +79,7 @@
 
       <div class="pagination" :class="mutedClass">
         <span>共 {{ total }} 条</span>
-        <div><UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="page <= 1 || loading" @click="page--; load()">上一页</UButton><span>第 {{ page }} 页</span><UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="page * pageSize >= total || loading" @click="page++; load()">下一页</UButton></div>
+        <div><UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="page <= 1 || loading" @click="page--; load()">上一页</UButton><span>第 {{ page }} 页</span><UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="page * pageSize >= total || loading" @click="page++; load()">下一页</UButton></div>
       </div>
     </div>
   </section>
@@ -120,11 +120,11 @@ const mutedClass = computed(() => props.theme?.mutedText || 'text-slate-500 dark
 const endpoint = computed(() => props.recycleBin ? 'admin/comment-recycle-bin' : 'admin/comments')
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every(row => selected.value.includes(Number(row.id))))
 const retentionOptions = [0, 7, 30, 90, 180, 365].map(value => ({ label: value ? `${value} 天` : '永不自动清理', value }))
-const kindOptions = [{ label: '全部类型', value: '' }, { label: '评论', value: 'comment' }, { label: '回复', value: 'reply' }, { label: '留言', value: 'guestbook' }]
-const reasonOptions = [{ label: '全部原因', value: '' }, { label: '本人删除', value: 'self' }, { label: '内容管理', value: 'moderation' }, { label: '内容所有者清理', value: 'owner_cleanup' }, { label: '上级内容牵连', value: 'ancestor' }]
+const kindOptions = [{ label: '全部类型', value: 'all' }, { label: '评论', value: 'comment' }, { label: '回复', value: 'reply' }, { label: '留言', value: 'guestbook' }]
+const reasonOptions = [{ label: '全部原因', value: 'all' }, { label: '本人删除', value: 'self' }, { label: '内容管理', value: 'moderation' }, { label: '内容所有者清理', value: 'owner_cleanup' }, { label: '上级内容牵连', value: 'ancestor' }]
 const query = () => ({ page: page.value, pageSize, q: filters.q, kind: filters.kind, authorId: filters.authorId, reason: filters.reason })
 const kindLabel = (value: string) => ({ comment: '评论', reply: '回复', guestbook: '留言', note: '笔记' } as Record<string, string>)[value] || '互动'
-const kindColor = (value: string) => value === 'reply' ? 'blue' : value === 'guestbook' ? 'violet' : 'indigo'
+const kindColor = (value: string) => value === 'reply' ? 'info' : value === 'guestbook' ? 'secondary' : 'primary'
 const reasonLabel = (value: string) => ({ self: '本人删除', moderation: '内容管理员处理', owner_cleanup: '内容所有者清理', ancestor: '上级内容删除时一并处理', system: '系统定时清理' } as Record<string, string>)[value] || '未记录'
 const visibilityLabel = (value: string) => ({ public: '公开', users: '成员', contacts: '联系人', private: '私密' } as Record<string, string>)[value] || value || '公开'
 const contextText = (node: any) => node?.placeholder || String(node?.content || '（无正文）').replace(/\s+/g, ' ').slice(0, 100)
@@ -146,6 +146,10 @@ const load = async () => {
   } finally { loading.value = false }
 }
 const applyFilters = () => { page.value = 1; void load() }
+const setSelectFilter = (key: 'kind' | 'reason', value: string) => {
+  filters[key] = value === 'all' ? '' : value
+  applyFilters()
+}
 const resetFilters = () => { Object.assign(filters, { q: '', kind: '', authorId: '', reason: '' }); applyFilters() }
 const toggleAll = () => {
   selected.value = allSelected.value ? [] : rows.value.map(row => Number(row.id))
@@ -158,7 +162,7 @@ const run = async (request: () => Promise<any>) => {
     const succeeded = Number(response?.data?.succeeded || 0)
     const isBatch = response?.data && typeof response.data.succeeded === 'number'
     const description = isBatch ? `成功 ${succeeded} 项，失败 ${failed} 项` : response?.msg
-    toast.add({ title: response?.code !== 1 ? '操作失败' : failed > 0 ? '部分操作未完成' : '操作完成', description, color: response?.code !== 1 ? 'red' : failed > 0 ? 'orange' : 'green' })
+    toast.add({ title: response?.code !== 1 ? '操作失败' : failed > 0 ? '部分操作未完成' : '操作完成', description, color: response?.code !== 1 ? 'error' : failed > 0 ? 'warning' : 'success' })
     if (response?.code === 1) await load()
     return response
   } finally { actionLoading.value = false }
@@ -208,7 +212,7 @@ const savePolicy = async () => {
   savingPolicy.value = true
   try {
     const response = await putRequest<any>('settings', { commentRecycleBinRetentionDays: Number(retentionDays.value), notifyCommentDeletionByPrimary: notifyByPrimary.value }, { silent: true })
-    toast.add({ title: response?.code === 1 ? '互动回收站策略已保存' : '策略保存失败', description: response?.msg, color: response?.code === 1 ? 'green' : 'red' })
+    toast.add({ title: response?.code === 1 ? '互动回收站策略已保存' : '策略保存失败', description: response?.msg, color: response?.code === 1 ? 'success' : 'error' })
   } finally { savingPolicy.value = false }
 }
 // Each return may follow a change in another content/recycle-bin view.

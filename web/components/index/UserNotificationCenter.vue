@@ -238,8 +238,8 @@ import { useUserStore } from '~/store/user'
 import { getRequest, putRequest } from '~/utils/api'
 import { resolveManagedAttachmentURL } from '~/utils/media-url'
 import { asyncFeature } from '~/utils/async-feature'
+const toast = useToast()
 const BuiltinComments = asyncFeature(() => import('~/components/comments/BuiltinComments.vue'), '评论')
-import { useToast } from '#ui/composables/useToast'
 
 type NotificationActor = {
   id: number
@@ -768,11 +768,11 @@ const loadNextPage = () => {
 const jumpToPage = () => {
   const next = Number.parseInt(targetPage.value.trim() || '', 10)
   if (!next || next < 1 || next > totalPages.value || loading.value) {
-    useToast().add({
+    toast.add({
       title: '页码无效',
       description: `请输入 1-${totalPages.value} 之间的数字`,
-      color: 'orange',
-      timeout: 2000
+      color: 'warning',
+      duration: 2000
     })
     return
   }

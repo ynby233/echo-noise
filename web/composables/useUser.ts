@@ -24,8 +24,8 @@ export const useUser = () => {
                 title: '申请已提交',
                 description: '请等待管理员审核后再登录',
                 icon: 'i-fluent-checkmark-starburst-16-filled',
-                color: 'green',
-                timeout: 1000,
+                color: 'success',
+                duration: 1000,
             });
         }
     }
@@ -38,8 +38,8 @@ export const useUser = () => {
                 title: '登录成功',
                 description: '欢迎回来！',
                 icon: 'i-fluent-checkmark-starburst-16-filled',
-                color: 'green',
-                timeout: 1000,
+                color: 'success',
+                duration: 1000,
             });
             // 页面自行决定跳转（登录页处理 redirect->/status）
         }
@@ -52,8 +52,8 @@ export const useUser = () => {
                 title: '注销失败',
                 description: '服务器未确认退出，请稍后重试',
                 icon: 'i-fluent-error-circle-16-filled',
-                color: 'red',
-                timeout: 2000,
+                color: 'error',
+                duration: 2000,
             });
             return false
         }
@@ -61,8 +61,8 @@ export const useUser = () => {
             title: '注销成功',
             description: '欢迎再次使用！',
             icon: 'i-fluent-checkmark-starburst-16-filled',
-            color: 'green',
-            timeout: 1000,
+            color: 'success',
+            duration: 1000,
         });
         router.push('/')
         return true

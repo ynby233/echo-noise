@@ -117,15 +117,17 @@
       </article>
     </div>
     <ContinuousLoadTrigger v-if="layoutState === 'masonry' && !errorText" :loading="loading" :has-more="visibleCount < allItems.length" :count="pageItems.length" @load="visibleCount += pageSize" />
-    <UModal v-model="previewOpen">
-      <div class="feed-preview-modal">
-        <img
-          v-if="previewImageURL"
-          :src="previewImageURL"
-          alt="预览图片"
-          class="feed-preview-image"
-        />
-      </div>
+    <UModal title="预览图片" v-model:open="previewOpen">
+      <template #content>
+        <div class="feed-preview-modal">
+          <img
+            v-if="previewImageURL"
+            :src="previewImageURL"
+            alt="预览图片"
+            class="feed-preview-image"
+          />
+        </div>
+      </template>
     </UModal>
   </div>
 </template>
@@ -140,6 +142,7 @@ import { writeClipboardText } from '~/utils/clipboard'
 import { getInfoFeedLinkHost, resolveInfoFeedLink } from '~/utils/info-feed-link'
 import { resolveManagedAttachmentURL } from '~/utils/media-url'
 
+const toast = useToast()
 const FEED_CACHE_PREFIX = 'site:feed-cache:v2'
 const feedMemoryCache = new Map<string, { ts: number; items: FeedItem[] }>()
 
@@ -359,11 +362,11 @@ const goNextPage = () => {
 const jumpToPage = () => {
   const page = Number.parseInt(targetPage.value.trim() || '', 10)
   if (!page || page < 1 || page > totalPages.value || loading.value) {
-    useToast().add({
+    toast.add({
       title: '页码无效',
       description: `请输入 1-${totalPages.value} 之间的数字`,
-      color: 'orange',
-      timeout: 2000
+      color: 'warning',
+      duration: 2000
     })
     return
   }

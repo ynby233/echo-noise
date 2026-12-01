@@ -18,54 +18,56 @@
       </aside>
     </Transition>
 
-    <UModal v-model="visible" :ui="{ width: 'sm:max-w-xl', container: 'items-center' }">
-      <UCard class="pwa-guide-card">
-        <template #header>
-          <div class="guide-header">
-            <div>
-              <div class="guide-eyebrow">安装到设备</div>
-              <h3>把本站作为应用打开</h3>
+    <UModal title="把本站作为应用打开" v-model:open="visible" :ui="{ content: 'sm:max-w-xl overflow-y-auto' }">
+      <template #content>
+        <UCard class="pwa-guide-card">
+          <template #header>
+            <div class="guide-header">
+              <div>
+                <div class="guide-eyebrow">安装到设备</div>
+                <h3>把本站作为应用打开</h3>
+              </div>
+              <UButton icon="i-mdi-close" color="neutral" variant="ghost" aria-label="关闭安装说明" @click="visible = false" />
             </div>
-            <UButton icon="i-mdi-close" color="gray" variant="ghost" aria-label="关闭安装说明" @click="visible = false" />
+          </template>
+
+          <div class="guide-status-rail" aria-label="PWA 可用状态">
+            <div :class="{ ready: secureContext }"><span>1</span><strong>安全连接</strong><small>{{ secureContext ? 'HTTPS 已就绪' : '需要 HTTPS' }}</small></div>
+            <div :class="{ ready: supported }"><span>2</span><strong>浏览器支持</strong><small>{{ supported ? '可以安装' : '当前不支持' }}</small></div>
+            <div :class="{ ready: installed }"><span>3</span><strong>独立应用</strong><small>{{ installed ? '已经安装' : '尚未安装' }}</small></div>
           </div>
-        </template>
 
-        <div class="guide-status-rail" aria-label="PWA 可用状态">
-          <div :class="{ ready: secureContext }"><span>1</span><strong>安全连接</strong><small>{{ secureContext ? 'HTTPS 已就绪' : '需要 HTTPS' }}</small></div>
-          <div :class="{ ready: supported }"><span>2</span><strong>浏览器支持</strong><small>{{ supported ? '可以安装' : '当前不支持' }}</small></div>
-          <div :class="{ ready: installed }"><span>3</span><strong>独立应用</strong><small>{{ installed ? '已经安装' : '尚未安装' }}</small></div>
-        </div>
+          <div v-if="installed" class="guide-result is-success">
+            <UIcon name="i-mdi-check-circle" />
+            <div><strong>本站已经作为应用运行</strong><span>可从桌面或主屏幕再次打开。</span></div>
+          </div>
+          <div v-else-if="!secureContext" class="guide-result is-warning">
+            <UIcon name="i-mdi-lock-alert" />
+            <div><strong>请改用 HTTPS 地址</strong><span>浏览器只允许安全连接安装应用和接收系统推送。</span></div>
+          </div>
+          <template v-else>
+            <ol v-if="ios" class="install-steps">
+              <li><span>1</span><div><strong>使用 Safari 打开本站</strong><small>iPhone 或 iPad 上，请不要使用应用内置浏览器。</small></div></li>
+              <li><span>2</span><div><strong>点底部的“分享”按钮</strong><small>图标是一个向上箭头伸出方框。</small></div></li>
+              <li><span>3</span><div><strong>选择“添加到主屏幕”</strong><small>确认名称后点“添加”，再从主屏幕启动。</small></div></li>
+            </ol>
+            <ol v-else class="install-steps">
+              <li><span>1</span><div><strong>优先使用下方安装按钮</strong><small>Chrome、Edge 等浏览器会显示原生确认框。</small></div></li>
+              <li><span>2</span><div><strong>如果没有弹窗，打开浏览器菜单</strong><small>选择“安装应用”“安装本站”或“添加到主屏幕”。</small></div></li>
+              <li><span>3</span><div><strong>从桌面或主屏幕打开</strong><small>应用会使用独立窗口，并保留站内链接跳转。</small></div></li>
+            </ol>
 
-        <div v-if="installed" class="guide-result is-success">
-          <UIcon name="i-mdi-check-circle" />
-          <div><strong>本站已经作为应用运行</strong><span>可从桌面或主屏幕再次打开。</span></div>
-        </div>
-        <div v-else-if="!secureContext" class="guide-result is-warning">
-          <UIcon name="i-mdi-lock-alert" />
-          <div><strong>请改用 HTTPS 地址</strong><span>浏览器只允许安全连接安装应用和接收系统推送。</span></div>
-        </div>
-        <template v-else>
-          <ol v-if="ios" class="install-steps">
-            <li><span>1</span><div><strong>使用 Safari 打开本站</strong><small>iPhone 或 iPad 上，请不要使用应用内置浏览器。</small></div></li>
-            <li><span>2</span><div><strong>点底部的“分享”按钮</strong><small>图标是一个向上箭头伸出方框。</small></div></li>
-            <li><span>3</span><div><strong>选择“添加到主屏幕”</strong><small>确认名称后点“添加”，再从主屏幕启动。</small></div></li>
-          </ol>
-          <ol v-else class="install-steps">
-            <li><span>1</span><div><strong>优先使用下方安装按钮</strong><small>Chrome、Edge 等浏览器会显示原生确认框。</small></div></li>
-            <li><span>2</span><div><strong>如果没有弹窗，打开浏览器菜单</strong><small>选择“安装应用”“安装本站”或“添加到主屏幕”。</small></div></li>
-            <li><span>3</span><div><strong>从桌面或主屏幕打开</strong><small>应用会使用独立窗口，并保留站内链接跳转。</small></div></li>
-          </ol>
+            <div v-if="installFeedback" class="guide-feedback" role="status">{{ installFeedback }}</div>
+            <button v-if="!ios" type="button" class="guide-install-action" :disabled="installing || !supported" @click="install">
+              <UIcon v-if="installing" name="i-mdi-loading" class="animate-spin" />
+              <UIcon v-else name="i-mdi-download" />
+              {{ installable ? '安装本站应用' : '尝试打开安装提示' }}
+            </button>
+          </template>
 
-          <div v-if="installFeedback" class="guide-feedback" role="status">{{ installFeedback }}</div>
-          <button v-if="!ios" type="button" class="guide-install-action" :disabled="installing || !supported" @click="install">
-            <UIcon v-if="installing" name="i-mdi-loading" class="animate-spin" />
-            <UIcon v-else name="i-mdi-download" />
-            {{ installable ? '安装本站应用' : '尝试打开安装提示' }}
-          </button>
-        </template>
-
-        <p class="guide-footnote">安装不会自动开启系统推送。登录后可在后台“内容与互动”→“系统推送”中选择是否接收，以及接收哪些类型。</p>
-      </UCard>
+          <p class="guide-footnote">安装不会自动开启系统推送。登录后可在后台“内容与互动”→“系统推送”中选择是否接收，以及接收哪些类型。</p>
+        </UCard>
+      </template>
     </UModal>
   </div>
 </template>

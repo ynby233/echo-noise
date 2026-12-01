@@ -8,16 +8,16 @@
           <div class="storage-settings-body">
             <div class="storage-setting-row">
               <div class="backup-section-copy"><h3>保存位置</h3><p>{{ attachmentStorageEnabled ? '上传到已配置的云存储' : '上传到服务器本地目录' }}</p></div>
-              <div class="storage-setting-control"><span>{{ attachmentStorageEnabled ? '云端' : '本地' }}</span><UToggle v-if="isPrimaryAdmin && canManage" v-model="attachmentStorageEnabled" /></div>
+              <div class="storage-setting-control"><span>{{ attachmentStorageEnabled ? '云端' : '本地' }}</span><USwitch v-if="isPrimaryAdmin && canManage" v-model="attachmentStorageEnabled" /></div>
             </div>
             <div class="storage-setting-row">
               <div class="backup-section-copy"><h3>自动压缩图片与视频</h3><p>仅影响后续上传，已有附件不会重新处理。</p></div>
-              <div class="storage-setting-control"><span class="storage-tool-status" :class="{ 'storage-tool-missing': !attachmentStorageConfig.ffmpegInstalled }">{{ attachmentStorageConfig.ffmpegInstalled ? 'FFmpeg 已就绪' : '未检测到 FFmpeg' }}</span><UToggle v-if="canManage" v-model="attachmentStorageConfig.enableCompression" @update:model-value="value => toggleCompression(!!value)" /><span v-else>{{ attachmentStorageConfig.enableCompression ? '已开启' : '未开启' }}</span></div>
+              <div class="storage-setting-control"><span class="storage-tool-status" :class="{ 'storage-tool-missing': !attachmentStorageConfig.ffmpegInstalled }">{{ attachmentStorageConfig.ffmpegInstalled ? 'FFmpeg 已就绪' : '未检测到 FFmpeg' }}</span><USwitch v-if="canManage" v-model="attachmentStorageConfig.enableCompression" @update:model-value="value => toggleCompression(!!value)" /><span v-else>{{ attachmentStorageConfig.enableCompression ? '已开启' : '未开启' }}</span></div>
             </div>
 
             <fieldset v-if="isPrimaryAdmin && attachmentStorageEnabled" :disabled="!canManage" class="min-w-0 space-y-3">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <label class="admin-labeled-field"><span>提供方</span><USelect class="admin-select" v-model="attachmentStorageConfig.provider" :options="providerOptions" /></label>
+                <label class="admin-labeled-field"><span>提供方</span><USelect class="admin-select" v-model="attachmentStorageConfig.provider" :items="providerOptions" /></label>
                 <label class="admin-labeled-field"><span>Endpoint</span><UInput class="admin-input" v-model="attachmentStorageConfig.endpoint" placeholder="https://..." /></label>
                 <label class="admin-labeled-field"><span>Region</span><UInput class="admin-input" v-model="attachmentStorageConfig.region" placeholder="auto 或区域名" /></label>
                 <label class="admin-labeled-field"><span>Bucket</span><UInput class="admin-input" v-model="attachmentStorageConfig.bucket" placeholder="bucket 名称" /></label>
@@ -27,7 +27,7 @@
                     <span class="text-xs" :class="secretStateClass(attachmentStorageConfig.clearAccessKey, attachmentStorageConfig.accessKeyConfigured, attachmentStorageConfig.accessKey)">{{ secretStateLabel(attachmentStorageConfig.clearAccessKey, attachmentStorageConfig.accessKeyConfigured, attachmentStorageConfig.accessKey) }}</span>
                   </div>
                   <UInput class="admin-input" v-model="attachmentStorageConfig.accessKey" type="password" autocomplete="new-password" :disabled="attachmentStorageConfig.clearAccessKey" :placeholder="attachmentStorageConfig.accessKeyConfigured ? '留空保留现有 Access Key' : '输入 Access Key'" />
-                  <UButton v-if="attachmentStorageConfig.accessKeyConfigured" class="admin-action mt-2" size="sm" :color="attachmentStorageConfig.clearAccessKey ? 'gray' : 'red'" variant="soft" @click="toggleAttachmentAccessKeyClear">{{ attachmentStorageConfig.clearAccessKey ? '取消清除' : '清除现有 Access Key' }}</UButton>
+                  <UButton v-if="attachmentStorageConfig.accessKeyConfigured" class="admin-action mt-2" size="sm" :color="attachmentStorageConfig.clearAccessKey ? 'neutral' : 'error'" variant="soft" @click="toggleAttachmentAccessKeyClear">{{ attachmentStorageConfig.clearAccessKey ? '取消清除' : '清除现有 Access Key' }}</UButton>
                 </div>
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-1">
@@ -35,11 +35,11 @@
                     <span class="text-xs" :class="secretStateClass(attachmentStorageConfig.clearSecretKey, attachmentStorageConfig.secretKeyConfigured, attachmentStorageConfig.secretKey)">{{ secretStateLabel(attachmentStorageConfig.clearSecretKey, attachmentStorageConfig.secretKeyConfigured, attachmentStorageConfig.secretKey) }}</span>
                   </div>
                   <UInput class="admin-input" v-model="attachmentStorageConfig.secretKey" type="password" autocomplete="new-password" :disabled="attachmentStorageConfig.clearSecretKey" :placeholder="attachmentStorageConfig.secretKeyConfigured ? '留空保留现有 Secret Key' : '输入 Secret Key'" />
-                  <UButton v-if="attachmentStorageConfig.secretKeyConfigured" class="admin-action mt-2" size="sm" :color="attachmentStorageConfig.clearSecretKey ? 'gray' : 'red'" variant="soft" @click="toggleAttachmentSecretKeyClear">{{ attachmentStorageConfig.clearSecretKey ? '取消清除' : '清除现有 Secret Key' }}</UButton>
+                  <UButton v-if="attachmentStorageConfig.secretKeyConfigured" class="admin-action mt-2" size="sm" :color="attachmentStorageConfig.clearSecretKey ? 'neutral' : 'error'" variant="soft" @click="toggleAttachmentSecretKeyClear">{{ attachmentStorageConfig.clearSecretKey ? '取消清除' : '清除现有 Secret Key' }}</UButton>
                 </div>
                 <div v-if="attachmentStorageConfig.provider === 's3'" class="flex items-center gap-2">
                   <span class="text-xs sm:text-sm" :class="theme.mutedText">使用路径风格地址</span>
-                  <UToggle v-model="attachmentStorageConfig.usePathStyle" />
+                  <USwitch v-model="attachmentStorageConfig.usePathStyle" />
                 </div>
                 <label class="admin-labeled-field md:col-span-2"><span>公共访问前缀</span><UInput class="admin-input" v-model="attachmentStorageConfig.publicBaseURL" placeholder="https://bucket.example.com/" /></label>
               </div>
@@ -47,7 +47,7 @@
             </fieldset>
 
             <div class="storage-form-actions">
-              <UButton icon="i-heroicons-arrow-path" size="sm" class="admin-action" variant="soft" color="gray" @click="load">刷新</UButton>
+              <UButton icon="i-heroicons-arrow-path" size="sm" class="admin-action" variant="soft" color="neutral" @click="load">刷新</UButton>
               <UButton v-if="canManage" size="sm" class="admin-action" color="primary" :loading="saving" @click="saveAttachmentStorageConfig">保存配置</UButton>
             </div>
           </div>
@@ -154,9 +154,9 @@ const saveAttachmentStorageConfig = async () => {
     if (!canView.value) return
     await attachmentDraft.saved()
     window.dispatchEvent(new Event('frontend-config-updated'))
-    toast.add({ title: '已保存附件存储配置', description: attachmentStorageConfig.enableCompression ? '附件压缩已开启' : '附件压缩已关闭', color: 'green' })
+    toast.add({ title: '已保存附件存储配置', description: attachmentStorageConfig.enableCompression ? '附件压缩已开启' : '附件压缩已关闭', color: 'success' })
   } catch (error: any) {
-    toast.add({ title: '保存失败', description: error?.message || '请重试', color: 'red' })
+    toast.add({ title: '保存失败', description: error?.message || '请重试', color: 'error' })
   } finally {
     saving.value = false
   }
@@ -165,7 +165,7 @@ const toggleCompression = (enabled: boolean) => {
   if (!canManage.value || !ready.value || loading.value || saving.value) return
   if (enabled && !attachmentStorageConfig.ffmpegInstalled) {
     attachmentStorageConfig.enableCompression = false
-    toast.add({ title: '无法开启', description: '未检测到 FFmpeg，无法开启压缩功能', color: 'red' })
+    toast.add({ title: '无法开启', description: '未检测到 FFmpeg，无法开启压缩功能', color: 'error' })
     return
   }
   attachmentStorageConfig.enableCompression = enabled
