@@ -163,7 +163,6 @@
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import MarkdownRenderer from '~/components/index/MarkdownRenderer.vue'
 import { getRequest, putRequest } from '~/utils/api'
-import { useToast } from '#ui/composables/useToast'
 
 type AnnouncementItem = {
   id: number
@@ -183,6 +182,7 @@ type AnnouncementListPayload = {
   unread_count?: number
 }
 
+const toast = useToast()
 const props = defineProps<{ siteConfig?: any }>()
 const emit = defineEmits<{ (event: 'unread-change', count: number): void }>()
 const announcementPageTitle = computed(() => String(props.siteConfig?.announcementPageTitle || '').trim() || '公告')
@@ -319,11 +319,11 @@ const goToPage = async (target: string | number) => {
 const jumpToPage = async () => {
   const next = Number.parseInt(targetPage.value.trim() || '', 10)
   if (!next || next < 1 || next > totalPages.value || loading.value) {
-    useToast().add({
+    toast.add({
       title: '页码无效',
       description: `请输入 1-${totalPages.value} 之间的数字`,
-      color: 'orange',
-      timeout: 2000
+      color: 'warning',
+      duration: 2000
     })
     return
   }

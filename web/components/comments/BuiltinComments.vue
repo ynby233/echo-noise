@@ -279,30 +279,32 @@
     </div>
   </Teleport>
 
-  <UModal v-model="showDeleteConfirm" :ui="{ width: 'sm:max-w-md' }">
-    <UCard>
-      <template #header>
-        <div class="flex justify-between items-center">
-          <h3 class="text-lg font-medium">再次确认删除</h3>
-          <UButton color="gray" variant="ghost" icon="i-mdi-close" class="-my-1" @click="resetDeleteConfirm" />
+  <UModal title="再次确认删除" v-model:open="showDeleteConfirm" :ui="{ content: 'sm:max-w-md overflow-y-auto' }">
+    <template #content>
+      <UCard>
+        <template #header>
+          <div class="flex justify-between items-center">
+            <h3 class="text-lg font-medium">再次确认删除</h3>
+            <UButton color="neutral" variant="ghost" icon="i-mdi-close" class="-my-1" @click="resetDeleteConfirm" />
+          </div>
+        </template>
+        <div class="space-y-3">
+          <div class="text-sm">确认将该互动移入回收站？其仍在发布者个人回收站中时可按规则恢复。</div>
+          <div class="text-sm">作者：{{ pendingDelete ? commentAuthorName(pendingDelete) : '当前账号' }}</div>
+          <div class="text-sm break-words">内容片段：{{ deletePreviewText }}</div>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="checkbox" v-model="confirmAcknowledged" />
+            我已确认将该互动移入回收站
+          </label>
         </div>
-      </template>
-      <div class="space-y-3">
-        <div class="text-sm">确认将该互动移入回收站？其仍在发布者个人回收站中时可按规则恢复。</div>
-        <div class="text-sm">作者：{{ pendingDelete ? commentAuthorName(pendingDelete) : '当前账号' }}</div>
-        <div class="text-sm break-words">内容片段：{{ deletePreviewText }}</div>
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" v-model="confirmAcknowledged" />
-          我已确认将该互动移入回收站
-        </label>
-      </div>
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <UButton color="gray" variant="outline" @click="resetDeleteConfirm">取消</UButton>
-          <UButton color="red" :disabled="!confirmAcknowledged" @click="doDelete">确认删除</UButton>
-        </div>
-      </template>
-    </UCard>
+        <template #footer>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" @click="resetDeleteConfirm">取消</UButton>
+            <UButton color="error" :disabled="!confirmAcknowledged" @click="doDelete">确认删除</UButton>
+          </div>
+        </template>
+      </UCard>
+    </template>
   </UModal>
 
   </div>
@@ -312,7 +314,6 @@
 import { ref, onMounted, watch, computed, nextTick, inject, onBeforeUnmount } from 'vue'
 import { positionFloatingMenu, scheduleFloatingMenuPosition } from '~/utils/floating-menu'
 import MarkdownRenderer from '~/components/index/MarkdownRenderer.vue'
-import { useToast } from '#ui/composables/useToast'
 import { getRequest, postRequest, putRequest, deleteRequest } from '~/utils/api'
 import { resolveManagedAttachmentURL } from '~/utils/media-url'
 import { useUserStore } from '~/store/user'
@@ -322,6 +323,7 @@ import { shouldShowVisibilityBadge } from '~/utils/visibility-badge'
 
 type CommentEditorTarget = 'content' | 'edit'
 
+const toast = useToast()
 const props = defineProps<{ messageId: number, messageOwnerId?: number | null, siteConfig: any, showInput?: boolean, contextLabel?: string, autoScrollInput?: boolean, messageVisibility?: string, canInteract?: boolean, replyInputOnly?: boolean, replyCommentId?: number | null, replyCommentAuthor?: string | null }>()
 const emit = defineEmits(['cancel'])
 const contextLabel = computed(() => String(props.contextLabel || '评论').trim() || '评论')
@@ -577,14 +579,14 @@ const submit = async () => {
   try {
     if (isSubmitting.value) return
     if (!user.isLogin) {
-      useToast().add({ title: loginRequiredText.value, color: 'orange' })
+      toast.add({ title: loginRequiredText.value, color: 'warning' })
       return
     }
     isSubmitting.value = true
     const md = content.value.trim()
     const payload: any = { content: md, visibility: selectedVisibility.value }
     if (!payload.content) {
-      useToast().add({ title: '内容不能为空', color: 'red' })
+      toast.add({ title: '内容不能为空', color: 'error' })
       isSubmitting.value = false
       return
     }
@@ -596,15 +598,15 @@ const submit = async () => {
       selectedVisibility.value = clampVisibilityToLimit(messageVisibilityLimit.value)
       comments.value = [...comments.value, res.data]
       await load()
-      useToast().add({ title: '已发布', color: 'green' })
+      toast.add({ title: '已发布', color: 'success' })
       dispatchCommentCount()
       await nextTick()
       restoreInputScroll()
     } else {
-      useToast().add({ title: '发布失败', description: res?.msg, color: 'red' })
+      toast.add({ title: '发布失败', description: res?.msg, color: 'error' })
     }
   } catch (e: any) {
-    useToast().add({ title: '发布失败', color: 'red' })
+    toast.add({ title: '发布失败', color: 'error' })
   } finally {
     isSubmitting.value = false
   }
@@ -836,7 +838,7 @@ const reopenInput = () => {
 const startReply = (id: number, authorName: string) => {
   if (!canReplyToComment(byId.value[id])) return
   if (!user.isLogin) {
-    useToast().add({ title: '请登录后回复', color: 'orange' })
+    toast.add({ title: '请登录后回复', color: 'warning' })
     return
   }
   cancelEdit()
@@ -853,7 +855,7 @@ const startReply = (id: number, authorName: string) => {
 
 const startEdit = (c: any) => {
   if (!canEditComment(c)) {
-    useToast().add({ title: '没有权限编辑该内容', color: 'orange' })
+    toast.add({ title: '没有权限编辑该内容', color: 'warning' })
     return
   }
   activeCommentEditorTarget.value = 'edit'
@@ -879,7 +881,7 @@ const submitEdit = async () => {
   if (!editingId.value || isEditingSubmitting.value) return
   const nextContent = editingContent.value.trim()
   if (!nextContent) {
-    useToast().add({ title: '内容不能为空', color: 'red' })
+    toast.add({ title: '内容不能为空', color: 'error' })
     return
   }
   try {
@@ -892,12 +894,12 @@ const submitEdit = async () => {
       comments.value = comments.value.map((item: any) => Number(item.id) === Number(editingId.value) ? { ...item, ...(res.data || {}), content: nextContent, visibility: editingVisibility.value } : item)
       cancelEdit()
       await load()
-      useToast().add({ title: '已保存', color: 'green' })
+      toast.add({ title: '已保存', color: 'success' })
     } else {
-      useToast().add({ title: '保存失败', description: res?.msg, color: 'red' })
+      toast.add({ title: '保存失败', description: res?.msg, color: 'error' })
     }
   } catch (e: any) {
-    useToast().add({ title: '保存失败', color: 'red' })
+    toast.add({ title: '保存失败', color: 'error' })
   } finally {
     isEditingSubmitting.value = false
   }
@@ -917,7 +919,7 @@ const doDelete = async () => {
   if (!deleteId.value) return
   try {
     if (!confirmAcknowledged.value) {
-      useToast().add({ title: '请先勾选确认', color: 'orange' })
+      toast.add({ title: '请先勾选确认', color: 'warning' })
       return
     }
     const res = await deleteRequest<any>(`messages/${props.messageId}/comments/${deleteId.value}`, undefined, { credentials: 'include' })
@@ -925,13 +927,13 @@ const doDelete = async () => {
       await load()
       dispatchCommentCount()
       if (editingId.value === deleteId.value) cancelEdit()
-      useToast().add({ title: '已移入回收站', color: 'green' })
+      toast.add({ title: '已移入回收站', color: 'success' })
       scrollToMessage()
     } else {
-      useToast().add({ title: '删除失败', description: res?.msg, color: 'red' })
+      toast.add({ title: '删除失败', description: res?.msg, color: 'error' })
     }
   } catch (e: any) {
-    useToast().add({ title: '删除失败', color: 'red' })
+    toast.add({ title: '删除失败', color: 'error' })
   } finally {
     deleteId.value = null
     resetDeleteConfirm()
@@ -1108,7 +1110,7 @@ const resetCommentImageUploadState = () => {
 }
 const triggerCommentImageUpload = (target: CommentEditorTarget) => {
   if (!user.isLogin) {
-    useToast().add({ title: loginRequiredText.value, color: 'orange' })
+    toast.add({ title: loginRequiredText.value, color: 'warning' })
     return
   }
   if (isCommentImageUploading.value) return
@@ -1134,18 +1136,18 @@ const handleCommentImageInputChange = async (event: Event) => {
     })
     if (uploaded.length) insertAtCaret(uploaded.map((item) => item.markdown).join(''), target)
     commentImageUploadPercent.value = 100
-    useToast().add({
+    toast.add({
       title: '成功',
       description: uploaded.length > 1 ? `已上传 ${uploaded.length} 张图片` : '图片上传成功',
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     })
   } catch (error: any) {
-    useToast().add({
+    toast.add({
       title: '错误',
       description: error?.message || '图片上传失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     })
   } finally {
     if (input) input.value = ''
@@ -1400,11 +1402,11 @@ const loadNextRootPage = () => {
 const jumpToRootPage = () => {
   const next = Number.parseInt(targetRootPage.value.trim() || '', 10)
   if (!next || next < 1 || next > totalRootPages.value) {
-    useToast().add({
+    toast.add({
       title: '页码无效',
       description: `请输入 1-${totalRootPages.value} 之间的数字`,
-      color: 'orange',
-      timeout: 2000
+      color: 'warning',
+      duration: 2000
     })
     return
   }
@@ -1512,7 +1514,7 @@ const highlightComment = (commentId: number, options: { scroll?: boolean } = {})
 const focusCommentById = async (commentId: number, options: { scroll?: boolean } = {}) => {
   await load()
   if (!await revealComment(commentId)) {
-    useToast().add({ title: '评论不可见或已删除', color: 'orange' })
+    toast.add({ title: '评论不可见或已删除', color: 'warning' })
     return false
   }
   highlightComment(commentId, options)
@@ -1528,7 +1530,7 @@ const replyToCommentById = async (commentId: number) => {
       await scrollToInput()
       return true
     }
-    useToast().add({ title: '评论不可见或已删除', color: 'orange' })
+    toast.add({ title: '评论不可见或已删除', color: 'warning' })
     return false
   }
   const target = byId.value[commentId]

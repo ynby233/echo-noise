@@ -7,7 +7,7 @@
       <div class="min-w-0">
         <div class="admin-module-title-row">
           <h2 class="admin-module-title text-base"><slot name="title">{{ title }}</slot></h2>
-          <UBadge class="admin-badge" v-if="badge" color="gray" variant="soft" size="xs">{{ badge }}</UBadge>
+          <UBadge class="admin-badge" v-if="badge" color="neutral" variant="soft" size="xs">{{ badge }}</UBadge>
           <slot name="badge" />
         </div>
         <p v-if="description" class="admin-module-description" :class="theme?.mutedText || 'text-slate-500'">{{ description }}</p>

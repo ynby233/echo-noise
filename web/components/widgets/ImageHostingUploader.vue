@@ -49,33 +49,33 @@
       
       <!-- GitHub 配置 -->
       <div v-if="selectedHost === 'github'" class="space-y-2 mb-3">
-        <UInput 
+        <UInput class="w-full"
           v-model="githubToken" 
           placeholder="GitHub Token" 
           size="sm"
           type="password"
         />
-        <UInput 
+        <UInput class="w-full"
           v-model="githubRepo" 
           placeholder="仓库名 (用户名/仓库)" 
           size="sm"
         />
-        <UInput 
+        <UInput class="w-full"
           v-model="githubBranch" 
           placeholder="分支名 (默认: main)" 
           size="sm"
         />
-        <UInput 
+        <UInput class="w-full"
           v-model="githubPath" 
           placeholder="存储路径 (默认: images/)" 
           size="sm"
         />
         <!-- 修改后的CDN配置 -->
         <div class="flex items-center gap-2">
-          <UToggle v-model="enableCDN" />
+          <USwitch v-model="enableCDN" />
           <span class="text-sm">启用CDN加速</span>
         </div>
-        <UInput 
+        <UInput class="w-full"
           v-if="enableCDN"
           v-model="cdnDomain" 
           placeholder="输入CDN域名 (如: cdn.example.com)"
@@ -83,12 +83,12 @@
         />
       </div>
       <div v-if="selectedHost === 'lskypro'" class="space-y-2 mb-3">
-        <UInput
+        <UInput class="w-full"
           v-model="lskyApiUrl"
           placeholder="兰空上传接口 (如: https://img.example.com/api/v1/upload)"
           size="sm"
         />
-        <UInput
+        <UInput class="w-full"
           v-model="lskyToken"
           placeholder="兰空 Token"
           size="sm"
@@ -96,27 +96,27 @@
         />
       </div>
       <div v-if="selectedHost === 'custom'" class="space-y-2 mb-3">
-        <UInput
+        <UInput class="w-full"
           v-model="customApiUrl"
           placeholder="自定义上传接口 URL"
           size="sm"
         />
-        <USelect
+        <USelect class="w-full"
           v-model="customMethod"
-          :options="customMethodOptions"
+          :items="customMethodOptions"
           size="sm"
         />
-        <UInput
+        <UInput class="w-full"
           v-model="customFileField"
           placeholder="文件字段名 (默认: file)"
           size="sm"
         />
-        <UInput
+        <UInput class="w-full"
           v-model="customUrlPath"
           placeholder="返回图片URL路径 (默认: data.url)"
           size="sm"
         />
-        <UTextarea
+        <UTextarea class="w-full"
           v-model="customHeaders"
           :rows="3"
           placeholder='请求头 JSON (可选，例如 {"Authorization":"Bearer xxx"})'
@@ -127,7 +127,7 @@
       <!-- 保存配置按钮 - 移到这里，让它在任何配置下都显示 -->
       <div class="flex justify-end gap-2 mt-2 mb-3">
         <UButton
-          color="amber"
+          color="warning"
           variant="soft"
           size="sm"
           icon="i-heroicons-signal"
@@ -137,7 +137,7 @@
           测试连接
         </UButton>
         <UButton 
-          color="green" 
+          color="success"
           variant="solid" 
           size="sm" 
           icon="i-heroicons-check" 
@@ -173,8 +173,8 @@
         />
         <UProgress 
           v-if="isUploading" 
-          :value="uploadProgress" 
-          color="blue" 
+          :model-value="uploadProgress"
+          color="info"
           class="w-full mb-2" 
         />
         <p v-if="!isUploading && !previewUrl" class="image-helper-text text-sm">
@@ -188,7 +188,7 @@
       <!-- 添加明确的上传按钮 -->
       <div v-if="previewUrl && !isUploading && !uploadedUrl" class="flex justify-end mt-2">
         <UButton 
-          color="blue" 
+          color="info"
           variant="solid" 
           size="sm" 
           icon="i-heroicons-cloud-arrow-up" 
@@ -212,7 +212,7 @@
           />
           <UButton 
             icon="i-heroicons-clipboard" 
-            color="gray" 
+            color="neutral"
             variant="ghost" 
             size="xs" 
             @click="copyToClipboard(uploadedUrl)" 
@@ -220,7 +220,7 @@
         </div>
         <div class="flex justify-end mt-2">
           <UButton 
-            color="blue" 
+            color="info"
             variant="solid" 
             size="sm" 
             @click="insertImage" 
@@ -450,15 +450,15 @@ const copyToClipboard = async (text: string) => {
     toast.add({
       title: '成功',
       description: '已复制到剪贴板',
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     });
   } catch (error) {
     toast.add({
       title: '错误',
       description: '复制失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
   }
 };
@@ -557,8 +557,8 @@ const uploadToGitHub = async (file: File) => {
     toast.add({
       title: '成功',
       description: `图片已上传到 GitHub${enableCDN.value && cdnDomain.value ? ' (CDN加速)' : ''}`,
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     });
   } catch (error: any) {
     console.error('GitHub 上传错误:', error);
@@ -693,8 +693,8 @@ const uploadToLskyPro = async (file: File) => {
   toast.add({
     title: '成功',
     description: '图片已上传到兰空图床',
-    color: 'green',
-    timeout: 2000
+    color: 'success',
+    duration: 2000
   });
 };
 
@@ -741,8 +741,8 @@ const uploadToCustom = async (file: File) => {
   toast.add({
     title: '成功',
     description: '图片已上传到自定义图床',
-    color: 'green',
-    timeout: 2000
+    color: 'success',
+    duration: 2000
   });
 };
 
@@ -792,7 +792,7 @@ const testConnection = async () => {
       if (!repoResp.ok) {
         throw new Error(`GitHub 仓库访问失败: ${repoResp.status}`);
       }
-      toast.add({ title: '成功', description: 'GitHub 连接正常', color: 'green', timeout: 2200 });
+      toast.add({ title: '成功', description: 'GitHub 连接正常', color: 'success', duration: 2200 });
       return;
     }
 
@@ -801,7 +801,7 @@ const testConnection = async () => {
         throw new Error('请先填写兰空接口和Token');
       }
       await validateLskyToken(lskyApiUrl.value.trim(), lskyToken.value.trim());
-      toast.add({ title: '成功', description: '兰空 Token 验证通过，图床接口可用', color: 'green', timeout: 2200 });
+      toast.add({ title: '成功', description: '兰空 Token 验证通过，图床接口可用', color: 'success', duration: 2200 });
       return;
     }
 
@@ -819,14 +819,14 @@ const testConnection = async () => {
       if (resp.status >= 500) {
         throw new Error(`自定义图床服务异常: ${resp.status}`);
       }
-      toast.add({ title: '成功', description: '自定义图床接口可访问', color: 'green', timeout: 2200 });
+      toast.add({ title: '成功', description: '自定义图床接口可访问', color: 'success', duration: 2200 });
       return;
     }
 
     throw new Error('当前图床类型暂不支持测试');
   } catch (error: any) {
     errorMessage.value = error.message || '连接测试失败';
-    toast.add({ title: '失败', description: errorMessage.value, color: 'red', timeout: 2600 });
+    toast.add({ title: '失败', description: errorMessage.value, color: 'error', duration: 2600 });
   } finally {
     isTestingConnection.value = false;
   }
@@ -873,8 +873,8 @@ const uploadToFreeImage = async (file: File) => {
       toast.add({
         title: '成功',
         description: '图片已上传到FreeImage',
-        color: 'green',
-        timeout: 2000
+        color: 'success',
+        duration: 2000
       });
     } else {
       throw new Error(data.message || 'FreeImage上传失败');
@@ -924,16 +924,16 @@ const saveConfig = () => {
     toast.add({
       title: '成功',
       description: '配置已保存',
-      color: 'green',
-      timeout: 2000
+      color: 'success',
+      duration: 2000
     });
   } catch (error) {
     console.error('保存配置失败:', error);
     toast.add({
       title: '错误',
       description: '保存配置失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
   }
 };
@@ -1028,7 +1028,7 @@ onMounted(() => {
 
 .image-hosting-popup :deep(input),
 .image-hosting-popup :deep(textarea),
-.image-hosting-popup :deep(select) {
+.image-hosting-popup :deep([role="combobox"]) {
   color: var(--nw-floating-text) !important;
 }
 

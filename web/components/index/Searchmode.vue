@@ -1,37 +1,40 @@
 <template>
   <!-- 搜索内容显示 -->
   <UModal
-    v-model="showModal"
-    :ui="{ width: 'sm:max-w-xl', container: 'items-center px-3', base: 'backdrop-blur-sm', background: 'bg-transparent dark:bg-transparent', shadow: 'shadow-none', rounded: 'rounded-none' }"
+    title="站内搜索"
+    v-model:open="showModal"
+    :ui="{ content: 'sm:max-w-xl backdrop-blur-sm bg-transparent dark:bg-transparent shadow-none rounded-none ring-0 w-[calc(100vw-1.5rem)] overflow-y-auto' }"
   >
-    <UCard class="nw-modal-card search-modal-card" :ui="{ rounded: 'rounded-none', ring: 'ring-0', shadow: 'shadow-none' }">
-      <template #header>
-        <div class="flex items-center gap-2">
-          <UIcon name="i-heroicons-magnifying-glass" class="w-5 h-5" />
-          <h3 class="text-base font-semibold">站内搜索</h3>
-        </div>
-      </template>
-      <div class="space-y-4">
-        <div class="relative">
-          <UInput
-            v-model="searchQuery"
-            color="orange"
-            placeholder="请输入关键词"
-            class="search-input w-full"
-            :ui="{ base: 'rounded-xl' }"
-            @keyup.enter="handleSearch"
-            autofocus
-          />
-        </div>
-        <div class="flex justify-between items-center">
-          <div class="text-xs opacity-70">按 Enter 搜索，Esc 关闭</div>
-          <div class="flex justify-end gap-2">
-            <button type="button" class="search-modal-button nw-action-btn nw-action-btn--label" @click="closeModal">取消</button>
-            <button type="button" class="search-modal-button nw-action-btn nw-action-btn--label" @click="handleSearch">搜索</button>
+    <template #content>
+      <UCard class="nw-modal-card search-modal-card" :ui="{ root: 'rounded-none ring-0 shadow-none' }">
+        <template #header>
+          <div class="flex items-center gap-2">
+            <UIcon name="i-heroicons-magnifying-glass" class="w-5 h-5" />
+            <h3 class="text-base font-semibold">站内搜索</h3>
+          </div>
+        </template>
+        <div class="space-y-4">
+          <div class="relative">
+            <UInput
+              v-model="searchQuery"
+              color="primary"
+              placeholder="请输入关键词"
+              class="search-input w-full"
+              :ui="{ base: 'rounded-xl' }"
+              @keyup.enter="handleSearch"
+              autofocus
+            />
+          </div>
+          <div class="flex justify-between items-center">
+            <div class="text-xs opacity-70">按 Enter 搜索，Esc 关闭</div>
+            <div class="flex justify-end gap-2">
+              <button type="button" class="search-modal-button nw-action-btn nw-action-btn--label" @click="closeModal">取消</button>
+              <button type="button" class="search-modal-button nw-action-btn nw-action-btn--label" @click="handleSearch">搜索</button>
+            </div>
           </div>
         </div>
-      </div>
-    </UCard>
+      </UCard>
+    </template>
   </UModal>  
 </template>
 
@@ -70,7 +73,7 @@ const handleSearch = () => {
     toast.add({
       title: '提示',
       description: '请输入搜索关键词',
-      color: 'yellow'
+      color: 'warning'
     });
     return;
   }
@@ -81,7 +84,7 @@ const handleSearch = () => {
   toast.add({
     title: '成功',
     description: '搜索完成',
-    color: 'orange'
+    color: 'success'
   });
 };
 

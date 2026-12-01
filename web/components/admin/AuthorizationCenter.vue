@@ -8,7 +8,7 @@
       :theme="theme"
     >
       <template #actions>
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton>
       </template>
     </AdminModuleHeader>
 
@@ -55,7 +55,7 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <h3 class="text-sm font-semibold">{{ selectedAdmin?.username || '受托管理员' }} 的功能权限</h3>
-                <UBadge class="admin-badge" :color="dirty ? 'orange' : 'green'" size="xs" variant="soft">{{ dirty ? '有未保存变更' : '已与服务器同步' }}</UBadge>
+                <UBadge class="admin-badge" :color="dirty ? 'warning' : 'success'" size="xs" variant="soft">{{ dirty ? '有未保存变更' : '已与服务器同步' }}</UBadge>
               </div>
               <p class="mt-1 text-xs" :class="theme?.mutedText || 'text-slate-500'">已选择 {{ selectedCapabilities.size }} / {{ grantableCapabilityCount }} 项可授权权限。</p>
             </div>
@@ -69,8 +69,7 @@
                   <p class="mt-0.5 text-xs" :class="theme?.mutedText || 'text-slate-500'">{{ group.module }} · 已选 {{ group.items.filter(item => selectedCapabilities.has(item.capability)).length }} / {{ group.items.length }} 项</p>
                 </div>
                 <UCheckbox
-                  :model-value="group.grantable.length > 0 && group.grantable.every(item => selectedCapabilities.has(item.capability))"
-                  :indeterminate="group.grantable.some(item => selectedCapabilities.has(item.capability)) && !group.grantable.every(item => selectedCapabilities.has(item.capability))"
+                  :model-value="groupSelection(group.grantable)"
                   :disabled="group.grantable.length === 0"
                   label="全选此模块"
                   @update:model-value="toggleGroup(group, $event === true)"
@@ -99,9 +98,9 @@
                       <span class="block text-sm font-medium">{{ item.label }}</span>
                       <span class="mt-0.5 block break-all text-[11px]" :class="theme?.mutedText || 'text-slate-500'">{{ item.capability }}</span>
                     </span>
-                    <UBadge class="admin-badge" v-if="!item.grantable" color="gray" size="xs" variant="soft">仅站长</UBadge>
+                    <UBadge class="admin-badge" v-if="!item.grantable" color="neutral" size="xs" variant="soft">仅站长</UBadge>
                     <UBadge class="admin-badge" v-else-if="scopedHiddenCapabilities.has(item.capability)" color="primary" size="xs" variant="soft">隐藏范围</UBadge>
-                    <UBadge class="admin-badge" v-else-if="!parentSelected(item)" color="gray" size="xs" variant="soft">等待父权限</UBadge>
+                    <UBadge class="admin-badge" v-else-if="!parentSelected(item)" color="neutral" size="xs" variant="soft">等待父权限</UBadge>
                     <UBadge class="admin-badge" v-else-if="childrenFor(item.capability).length" color="primary" size="xs" variant="soft">父权限</UBadge>
                   </div>
                 </div>
@@ -273,6 +272,11 @@ const toggle = (capability: string, enabled: boolean) => {
   }
   selected.value = [...capabilities]
 }
+const groupSelection = (grantable: Definition[]) => {
+  const count = grantable.filter(item => selectedCapabilities.value.has(item.capability)).length
+  if (!count) return false
+  return count === grantable.length ? true : 'indeterminate'
+}
 const toggleGroup = (group: { grantable: Definition[] }, enabled: boolean) => { const capabilities = new Set(selected.value); for (const item of group.grantable) enabled ? capabilities.add(item.capability) : capabilities.delete(item.capability); selected.value = [...capabilities] }
 const save = async () => {
   if (!selectedID.value) return
@@ -356,7 +360,7 @@ onMounted(load)
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-:global(.dark) .authorization-admin-button {
+:global(.dark .authorization-admin-button) {
   background: rgba(15, 23, 42, 0.18);
 }
 

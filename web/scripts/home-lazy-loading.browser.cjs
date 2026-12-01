@@ -234,16 +234,24 @@ const server = http.createServer(async (req, res) => {
       await music.context.close()
 
       const previewRetry = await createPage()
-      let luteAttempts = 0
-      let luteBlocked = true
-      await previewRetry.page.route('**/lute/lute.min.js', route => { luteAttempts++; return luteBlocked ? route.abort('failed') : route.continue() })
+      const { default: manifest } = await import('../node_modules/.cache/nuxt/.nuxt/dist/server/client.manifest.mjs')
+      const renderer = manifest['utils/markdown-renderer-engine.ts']
+      assert(renderer?.isDynamicEntry, 'the Markdown engine is a lazy production chunk')
+      const rendererRequests = []
+      let rendererBlocked = true
+      const rendererURLs = [`/_nuxt/${renderer.file}`, `/_nuxt/__retry__/${renderer.file}`]
+      await previewRetry.page.route(url => rendererURLs.includes(url.pathname), route => {
+        rendererRequests.push(new URL(route.request().url()).pathname)
+        return rendererBlocked ? route.abort('failed') : route.continue()
+      })
       await previewRetry.page.goto(baseURL)
       await previewRetry.page.locator('.markdown-load-error').waitFor()
       assert((await previewRetry.page.locator('.markdown-preview').first().textContent()).includes('首页懒加载正文'), 'failed preview keeps readable text')
-      luteBlocked = false
+      rendererBlocked = false
       await previewRetry.page.locator('.markdown-load-error').getByRole('button', { name: '重试', exact: true }).click()
       await previewRetry.page.waitForSelector('.markdown-preview h1')
-      record({ label: 'markdown-render-retry', attempts: luteAttempts })
+      assert.deepEqual(rendererRequests, rendererURLs, 'retry fetched the alternate Markdown engine')
+      record({ label: 'markdown-render-retry', requests: rendererRequests })
       await previewRetry.context.close()
 
       const sw = await createPage({ serviceWorker: true })

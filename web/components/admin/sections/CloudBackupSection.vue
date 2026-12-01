@@ -10,7 +10,7 @@
             <div class="flex flex-wrap items-center gap-3">
               <span class="text-xs sm:text-sm" :class="theme.mutedText">状态</span>
               <span :class="[storageEnabled ? 'text-green-600 dark:text-green-400' : 'text-indigo-400', 'text-xs sm:text-sm']">{{ storageEnabled ? '已启用' : '未启用' }}</span>
-              <UToggle v-model="storageEnabled" />
+              <USwitch v-model="storageEnabled" />
             </div>
           </div>
 
@@ -18,7 +18,7 @@
 
           <div v-else class="space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <label class="admin-labeled-field"><span>提供方</span><USelect class="admin-select" v-model="storageConfig.provider" :options="providerOptions" /></label>
+              <label class="admin-labeled-field"><span>提供方</span><USelect class="admin-select" v-model="storageConfig.provider" :items="providerOptions" /></label>
               <label class="admin-labeled-field"><span>Endpoint</span><UInput class="admin-input" v-model="storageConfig.endpoint" placeholder="https://..." /></label>
               <label class="admin-labeled-field"><span>Region</span><UInput class="admin-input" v-model="storageConfig.region" placeholder="auto 或区域名" /></label>
               <label class="admin-labeled-field"><span>Bucket</span><UInput class="admin-input" v-model="storageConfig.bucket" placeholder="bucket 名称" /></label>
@@ -28,7 +28,7 @@
                   <span class="text-xs" :class="secretStateClass(storageConfig.clearAccessKey, storageConfig.accessKeyConfigured, storageConfig.accessKey)">{{ secretStateLabel(storageConfig.clearAccessKey, storageConfig.accessKeyConfigured, storageConfig.accessKey) }}</span>
                 </div>
                 <UInput class="admin-input" v-model="storageConfig.accessKey" type="password" autocomplete="new-password" :disabled="storageConfig.clearAccessKey" :placeholder="storageConfig.accessKeyConfigured ? '留空保留现有 Access Key' : '输入 Access Key'" />
-                <UButton v-if="storageConfig.accessKeyConfigured" class="admin-action mt-2" size="sm" :color="storageConfig.clearAccessKey ? 'gray' : 'red'" variant="soft" @click="toggleAccessKeyClear">{{ storageConfig.clearAccessKey ? '取消清除' : '清除现有 Access Key' }}</UButton>
+                <UButton v-if="storageConfig.accessKeyConfigured" class="admin-action mt-2" size="sm" :color="storageConfig.clearAccessKey ? 'neutral' : 'error'" variant="soft" @click="toggleAccessKeyClear">{{ storageConfig.clearAccessKey ? '取消清除' : '清除现有 Access Key' }}</UButton>
               </div>
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1">
@@ -36,18 +36,18 @@
                   <span class="text-xs" :class="secretStateClass(storageConfig.clearSecretKey, storageConfig.secretKeyConfigured, storageConfig.secretKey)">{{ secretStateLabel(storageConfig.clearSecretKey, storageConfig.secretKeyConfigured, storageConfig.secretKey) }}</span>
                 </div>
                 <UInput class="admin-input" v-model="storageConfig.secretKey" type="password" autocomplete="new-password" :disabled="storageConfig.clearSecretKey" :placeholder="storageConfig.secretKeyConfigured ? '留空保留现有 Secret Key' : '输入 Secret Key'" />
-                <UButton v-if="storageConfig.secretKeyConfigured" class="admin-action mt-2" size="sm" :color="storageConfig.clearSecretKey ? 'gray' : 'red'" variant="soft" @click="toggleSecretKeyClear">{{ storageConfig.clearSecretKey ? '取消清除' : '清除现有 Secret Key' }}</UButton>
+                <UButton v-if="storageConfig.secretKeyConfigured" class="admin-action mt-2" size="sm" :color="storageConfig.clearSecretKey ? 'neutral' : 'error'" variant="soft" @click="toggleSecretKeyClear">{{ storageConfig.clearSecretKey ? '取消清除' : '清除现有 Secret Key' }}</UButton>
               </div>
               <div v-if="storageConfig.provider === 's3'" class="flex items-center gap-2">
                 <span class="text-xs sm:text-sm" :class="theme.mutedText">使用路径风格地址</span>
-                <UToggle v-model="storageConfig.usePathStyle" />
+                <USwitch v-model="storageConfig.usePathStyle" />
               </div>
             </div>
             <p class="text-xs" :class="theme.mutedText">凭据留空时保留，输入新值时替换；选择清除后保存才会删除现有凭据。</p>
           </div>
 
           <div class="admin-row-actions">
-            <UButton icon="i-heroicons-arrow-path" size="sm" class="admin-action" variant="soft" color="gray" @click="load">刷新</UButton>
+            <UButton icon="i-heroicons-arrow-path" size="sm" class="admin-action" variant="soft" color="neutral" @click="load">刷新</UButton>
             <UButton size="sm" class="admin-action" color="primary" :loading="saving" @click="saveStorageConfig">保存连接配置</UButton>
           </div>
         </div>
@@ -146,9 +146,9 @@ const saveStorageConfig = async () => {
     if (!isPrimaryAdmin.value) return
     await cloudDraft.saved()
     window.dispatchEvent(new Event('frontend-config-updated'))
-    toast.add({ title: '已保存云备份连接配置', color: 'green' })
+    toast.add({ title: '已保存云备份连接配置', color: 'success' })
   } catch (error: any) {
-    toast.add({ title: '保存失败', description: error?.message || '请重试', color: 'red' })
+    toast.add({ title: '保存失败', description: error?.message || '请重试', color: 'error' })
   } finally {
     saving.value = false
   }

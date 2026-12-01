@@ -2,19 +2,19 @@
   <div class="attachment-manager" :class="theme?.cardBg">
     <AdminModuleHeader title="附件管理" description="筛选附件、检查引用关系并管理文件。" icon="i-heroicons-paper-clip" :theme="theme">
       <template #badge>
-        <UBadge class="admin-badge" :color="isCloud ? 'green' : 'gray'" size="xs" variant="soft">{{ isCloud ? '云端' : '本地' }}</UBadge>
+        <UBadge class="admin-badge" :color="isCloud ? 'success' : 'neutral'" size="xs" variant="soft">{{ isCloud ? '云端' : '本地' }}</UBadge>
       </template>
       <template #actions>
-        <UButton class="admin-action" v-if="canRecycleBinView" size="sm" :color="showRecycleBin ? 'primary' : 'gray'" variant="soft" @click="showRecycleBin = !showRecycleBin; refresh()">{{ showRecycleBin ? '仅回收站来源' : '查看回收站来源' }}</UButton>
-        <UButton size="sm" class="admin-action" :loading="loading" color="gray" variant="soft" icon="i-heroicons-arrow-path" @click="refresh">刷新</UButton>
+        <UButton class="admin-action" v-if="canRecycleBinView" size="sm" :color="showRecycleBin ? 'primary' : 'neutral'" variant="soft" @click="showRecycleBin = !showRecycleBin; refresh()">{{ showRecycleBin ? '仅回收站来源' : '查看回收站来源' }}</UButton>
+        <UButton size="sm" class="admin-action" :loading="loading" color="neutral" variant="soft" icon="i-heroicons-arrow-path" @click="refresh">刷新</UButton>
       </template>
     </AdminModuleHeader>
     <div class="px-4 pb-4">
       <div class="flex flex-wrap gap-2 mb-3">
-        <UButton size="sm" class="admin-action" :color="activeTab==='images'?'primary':'gray'" variant="soft" @click="activeTab='images'">图片</UButton>
-        <UButton size="sm" class="admin-action" :color="activeTab==='videos'?'primary':'gray'" variant="soft" @click="activeTab='videos'">视频</UButton>
-        <UButton size="sm" class="admin-action" :color="activeTab==='audios'?'primary':'gray'" variant="soft" @click="activeTab='audios'">音频</UButton>
-        <UButton size="sm" class="admin-action" :color="activeTab==='others'?'primary':'gray'" variant="soft" @click="activeTab='others'">其他</UButton>
+        <UButton size="sm" class="admin-action" :color="activeTab==='images'?'primary':'neutral'" variant="soft" @click="activeTab='images'">图片</UButton>
+        <UButton size="sm" class="admin-action" :color="activeTab==='videos'?'primary':'neutral'" variant="soft" @click="activeTab='videos'">视频</UButton>
+        <UButton size="sm" class="admin-action" :color="activeTab==='audios'?'primary':'neutral'" variant="soft" @click="activeTab='audios'">音频</UButton>
+        <UButton size="sm" class="admin-action" :color="activeTab==='others'?'primary':'neutral'" variant="soft" @click="activeTab='others'">其他</UButton>
       </div>
       <div class="attachment-filter-bar rounded-lg border px-3 py-2 mb-3" :class="[theme?.border, theme?.subtleBg]">
         <div class="attachment-filter-row">
@@ -26,9 +26,9 @@
             placeholder="搜索文件名或附件 ID"
             aria-label="搜索文件名或附件 ID"
           />
-          <USelect v-model="filterExtension" :options="extensionOptions" size="xs" class="admin-select attachment-filter-select" aria-label="按格式筛选" />
-          <USelect v-model="filterShareState" :options="shareStateOptions" size="xs" class="admin-select attachment-filter-select" aria-label="按引用状态筛选" />
-          <USelect v-model="sortMode" :options="sortOptions" size="xs" class="admin-select attachment-filter-select" aria-label="排序方式" />
+          <USelect v-model="filterExtension" :items="extensionOptions" size="xs" class="admin-select attachment-filter-select" aria-label="按格式筛选" />
+          <USelect v-model="filterShareState" :items="shareStateOptions" size="xs" class="admin-select attachment-filter-select" aria-label="按引用状态筛选" />
+          <USelect v-model="sortMode" :items="sortOptions" size="xs" class="admin-select attachment-filter-select" aria-label="排序方式" />
         </div>
         <div class="attachment-filter-row attachment-filter-dates">
           <label class="attachment-filter-date text-xs" :class="theme?.mutedText">
@@ -39,7 +39,7 @@
             <span>截止日期</span>
             <UInput class="admin-input" v-model="filterDateTo" type="date" size="xs" aria-label="截止日期" />
           </label>
-          <UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-arrow-path" :disabled="!filtersActive" @click="resetFilters">重置筛选</UButton>
+          <UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-arrow-path" :disabled="!filtersActive" @click="resetFilters">重置筛选</UButton>
         </div>
         <div class="text-xs" :class="theme?.mutedText">
           共 {{ activeGroups.length }} 个文件 / {{ activeReferenceCount }} 个逻辑附件<span v-if="filtersActive">（已筛选，全部 {{ activeTotalReferenceCount }} 个逻辑附件）</span>
@@ -61,8 +61,8 @@
           <span class="block text-xs" :class="theme?.mutedText">当前{{ filtersActive ? '筛选结果' : '分类' }}可选 {{ activeManagedReferenceCount }} 个引用</span>
         </template>
         <UButton class="admin-action" v-if="canDownload" size="sm" color="primary" variant="solid" icon="i-heroicons-archive-box-arrow-down" :loading="zipDownloading" :disabled="selectedCount===0" @click="downloadSelectedZip">打包下载</UButton>
-        <UButton class="admin-action" v-if="canDeleteReference" size="sm" color="orange" variant="soft" icon="i-heroicons-scissors" :loading="batchDeleting" :disabled="selectedCount===0" @click="batchDelete">删除所选引用</UButton>
-        <UButton class="admin-action" v-if="canPurgeBlob" size="sm" color="red" variant="soft" icon="i-heroicons-trash" :disabled="selectedCount===0" @click="openPurgeSelected">彻底删除所选文件</UButton>
+        <UButton class="admin-action" v-if="canDeleteReference" size="sm" color="warning" variant="soft" icon="i-heroicons-scissors" :loading="batchDeleting" :disabled="selectedCount===0" @click="batchDelete">删除所选引用</UButton>
+        <UButton class="admin-action" v-if="canPurgeBlob" size="sm" color="error" variant="soft" icon="i-heroicons-trash" :disabled="selectedCount===0" @click="openPurgeSelected">彻底删除所选文件</UButton>
       </AdminSelectionBar>
       <div
         ref="selectionSurface"
@@ -132,7 +132,7 @@
                 <UButton class="admin-action" v-if="canDeleteReference && item?.logical_id"
                   size="sm"
                   icon="i-heroicons-trash"
-                  color="orange"
+                  color="warning"
                   variant="soft"
                   title="只删除该引用"
                   aria-label="只删除该引用"
@@ -141,7 +141,7 @@
               </div>
             </div>
             <div class="attachment-associations mt-3 border-t pt-2" :class="theme?.border">
-              <UButton class="admin-action" size="sm" color="gray" variant="ghost" @click="toggleExpand(group.primary)">{{ isExpanded(group.primary) ? '收起关联' : '关联内容' }} · {{ group.belongs.length }}</UButton>
+              <UButton class="admin-action" size="sm" color="neutral" variant="ghost" @click="toggleExpand(group.primary)">{{ isExpanded(group.primary) ? '收起关联' : '关联内容' }} · {{ group.belongs.length }}</UButton>
               <div v-if="isExpanded(group.primary)" class="mt-2 rounded p-2" :class="theme?.subtleBg">
                 <div v-if="!group.belongs.length" class="text-xs" :class="theme?.mutedText">无关联内容</div>
                 <div v-else class="space-y-2">
@@ -156,15 +156,15 @@
               </div>
             </div>
             <div v-if="canDownload || (canPurgeBlob && managedReferences(group).length > 0)" class="attachment-actions mt-3 border-t pt-3" :class="theme?.border">
-              <UButton class="admin-action" v-if="canDownload" size="sm" icon="i-heroicons-arrow-down-tray" color="gray" variant="soft" @click="downloadAttachment(group.primary)">下载文件</UButton>
-              <UButton class="admin-action" v-if="canPurgeBlob && managedReferences(group).length > 0" size="sm" icon="i-heroicons-fire" color="red" variant="soft" :title="'彻底删除文件（含 ' + group.referenceCount + ' 个逻辑附件）'" :aria-label="'彻底删除文件（含 ' + group.referenceCount + ' 个逻辑附件）'" @click="openPurgeGroup(group)">彻底删除</UButton>
+              <UButton class="admin-action" v-if="canDownload" size="sm" icon="i-heroicons-arrow-down-tray" color="neutral" variant="soft" @click="downloadAttachment(group.primary)">下载文件</UButton>
+              <UButton class="admin-action" v-if="canPurgeBlob && managedReferences(group).length > 0" size="sm" icon="i-heroicons-fire" color="error" variant="soft" :title="'彻底删除文件（含 ' + group.referenceCount + ' 个逻辑附件）'" :aria-label="'彻底删除文件（含 ' + group.referenceCount + ' 个逻辑附件）'" @click="openPurgeGroup(group)">彻底删除</UButton>
             </div>
           </div>
           <div class="attachment-grid-footer flex justify-center mt-2" v-if="activeGroups.length > activeGroupsDisplay.length">
-            <UButton size="sm" class="admin-action" color="gray" variant="soft" @click="loadMoreActive">加载更多</UButton>
+            <UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="loadMoreActive">加载更多</UButton>
           </div>
           <div class="attachment-grid-footer flex justify-center mt-2" v-else-if="activeGroups.length > GROUP_PAGE_SIZE">
-            <UButton size="sm" class="admin-action" color="gray" variant="soft" @click="collapseActive">收起</UButton>
+            <UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="collapseActive">收起</UButton>
           </div>
         </div>
         <div
@@ -174,9 +174,16 @@
         />
       </div>
     </div>
-    <UModal v-model="confirmOpen">
-      <UCard class="admin-dialog" :class="theme?.cardBg">
-        <div class="text-sm" :class="theme?.text">确定删除该{{ deleteTypeLabel }}附件吗？此操作不可恢复。</div>
+    <UModal
+      v-model:open="confirmOpen"
+      title="删除附件"
+      :description="`确定删除该${deleteTypeLabel}附件吗？此操作不可恢复。`"
+      :close="false"
+      class="admin-dialog"
+      :class="theme?.cardBg"
+      :ui="{ title: 'sr-only', description: theme?.text, footer: 'justify-end' }"
+    >
+      <template #body>
         <div class="attachment-delete-scope mt-2 text-xs" :class="theme?.mutedText">{{ deleteScopeHint }}</div>
         <div v-if="deleteReferences.length > 0" class="attachment-delete-warning mt-3" role="alert">
           <div class="attachment-delete-warning__title">
@@ -193,16 +200,23 @@
             </li>
           </ul>
         </div>
-        <div class="flex justify-end gap-2 mt-3">
-          <UButton size="sm" class="admin-action" color="gray" variant="soft" @click="confirmOpen=false">取消</UButton>
-          <UButton size="sm" class="admin-action" color="orange" variant="soft" :loading="deleting" @click="doDelete">确认删除</UButton>
-        </div>
-      </UCard>
+      </template>
+      <template #footer>
+        <UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="confirmOpen=false">取消</UButton>
+        <UButton size="sm" class="admin-action" color="warning" variant="soft" :loading="deleting" @click="doDelete">确认删除</UButton>
+      </template>
     </UModal>
 
-    <UModal v-model="purgeOpen">
-      <UCard class="admin-dialog" :class="theme?.cardBg">
-        <div class="text-sm" :class="theme?.text">确定彻底删除 {{ purgeGroups.length }} 个物理文件吗？此操作不可恢复。</div>
+    <UModal
+      v-model:open="purgeOpen"
+      title="彻底删除物理文件"
+      :description="`确定彻底删除 ${purgeGroups.length} 个物理文件吗？此操作不可恢复。`"
+      :close="false"
+      class="admin-dialog"
+      :class="theme?.cardBg"
+      :ui="{ title: 'sr-only', description: theme?.text, footer: 'justify-end' }"
+    >
+      <template #body>
         <div class="attachment-delete-warning mt-3" role="alert">
           <div class="attachment-delete-warning__title">
             <UIcon name="i-heroicons-exclamation-triangle" class="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -218,11 +232,11 @@
             </li>
           </ul>
         </div>
-        <div class="flex justify-end gap-2 mt-3">
-          <UButton size="sm" class="admin-action" color="gray" variant="soft" @click="purgeOpen=false">取消</UButton>
-          <UButton size="sm" class="admin-action" color="red" variant="soft" :loading="purging" @click="doPurge">确认彻底删除</UButton>
-        </div>
-      </UCard>
+      </template>
+      <template #footer>
+        <UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="purgeOpen=false">取消</UButton>
+        <UButton size="sm" class="admin-action" color="error" variant="soft" :loading="purging" @click="doPurge">确认彻底删除</UButton>
+      </template>
     </UModal>
   </div>
 </template>
@@ -293,6 +307,7 @@ let selectionPointerId: number | null = null
 let selectionSnapshot: Record<string, true> = {}
 
 const baseApi = useRuntimeConfig().public.baseApi || '/api'
+const toast = useToast()
 const userStore = useUserStore()
 const { can, refreshCapabilities } = useAdminCapabilities()
 const canDownload = computed(() => can('attachments.download'))
@@ -320,7 +335,7 @@ const clearAttachmentState = () => {
 const permissionChanged = createAdminModulePermissionHandler({
   clearState: clearAttachmentState,
   refreshCapabilities,
-  notify: () => useToast().add({ title: '权限已变化', description: '当前权限已变化，请刷新页面', color: 'orange' })
+  notify: () => toast.add({ title: '权限已变化', description: '当前权限已变化，请刷新页面', color: 'warning' })
 })
 let resetScheduled = false
 const resetPermissionGuard = () => {
@@ -692,13 +707,13 @@ const doDelete = async () => {
     deleting.value = true
     await deleteOneAttachment(deleteItem.value)
     setSelected(selectionKey(deleteType.value, deleteItem.value), false)
-    useToast().add({ title: '已删除', color: 'green' })
+    toast.add({ title: '已删除', color: 'success' })
     confirmOpen.value = false
     deleteItem.value = null
     deleteGroup.value = null
     await refresh()
   } catch (e: any) {
-    useToast().add({ title: '删除失败', description: e?.message, color: 'red' })
+    toast.add({ title: '删除失败', description: e?.message, color: 'error' })
   } finally {
     deleting.value = false
   }
@@ -733,14 +748,14 @@ const batchDelete = async () => {
       failed += Number(result?.failed || 0)
     }
     if (failed > 0) {
-      useToast().add({ title: '部分附件删除失败', description: `失败 ${failed} 个，已刷新列表。`, color: 'orange' })
+      toast.add({ title: '部分附件删除失败', description: `失败 ${failed} 个，已刷新列表。`, color: 'warning' })
     } else {
-      useToast().add({ title: `已删除 ${items.length} 个附件`, color: 'green' })
+      toast.add({ title: `已删除 ${items.length} 个附件`, color: 'success' })
     }
     clearSelection()
     await refresh()
   } catch (e: any) {
-    useToast().add({ title: '批量删除失败', description: e?.message, color: 'red' })
+    toast.add({ title: '批量删除失败', description: e?.message, color: 'error' })
   } finally {
     batchDeleting.value = false
   }
@@ -801,16 +816,16 @@ const doPurge = async () => {
       referencesDeleted += Number(result?.references_deleted || 0)
     }
     if (failed > 0) {
-      useToast().add({ title: '部分文件删除失败', description: `失败 ${failed} 个，已刷新列表。`, color: 'orange' })
+      toast.add({ title: '部分文件删除失败', description: `失败 ${failed} 个，已刷新列表。`, color: 'warning' })
     } else {
-      useToast().add({ title: `已彻底删除 ${filesPurged} 个文件`, description: `同时移除 ${referencesDeleted} 个逻辑附件`, color: 'green' })
+      toast.add({ title: `已彻底删除 ${filesPurged} 个文件`, description: `同时移除 ${referencesDeleted} 个逻辑附件`, color: 'success' })
     }
     purgeOpen.value = false
     purgeGroups.value = []
     clearSelection()
     await refresh()
   } catch (e: any) {
-    useToast().add({ title: '彻底删除失败', description: e?.message, color: 'red' })
+    toast.add({ title: '彻底删除失败', description: e?.message, color: 'error' })
   } finally {
     purging.value = false
   }
@@ -849,7 +864,7 @@ const downloadSelectedZip = async () => {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
   } catch (e: any) {
-    useToast().add({ title: '打包下载失败', description: e?.message, color: 'red' })
+    toast.add({ title: '打包下载失败', description: e?.message, color: 'error' })
   } finally {
     zipDownloading.value = false
   }
@@ -993,7 +1008,7 @@ onBeforeUnmount(() => {
   min-width: 160px;
 }
 
-.attachment-filter-select {
+.attachment-filter-row > :deep(.attachment-filter-select) {
   flex: 1 1 132px;
   min-width: 132px;
 }
@@ -1234,7 +1249,7 @@ onBeforeUnmount(() => {
   outline-offset: 3px;
 }
 
-.attachment-filter-dates > .admin-action {
+.attachment-filter-dates > :deep(.admin-action) {
   margin-left: auto;
 }
 
@@ -1252,12 +1267,12 @@ onBeforeUnmount(() => {
     flex: 1 1 100%;
   }
 
-  .attachment-filter-date > .admin-input {
+  .attachment-filter-date > :deep(.admin-input) {
     flex: 1;
     min-width: 0;
   }
 
-  .attachment-filter-dates > .admin-action {
+  .attachment-filter-dates > :deep(.admin-action) {
     margin-left: 0;
   }
 }

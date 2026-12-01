@@ -1,114 +1,116 @@
 <!-- Owns one message-edit draft, upload state and stale async-result guards.
 MessageList opens/closes it but does not mutate its internal draft. -->
 <template>
-<UModal v-model="showEditModal" :ui="{ width: 'sm:max-w-3xl' }">
-    <div class="edit-modal-shell" :class="{ 'is-dark': props.isContentDark }">
-      <input
-        ref="editAttachmentInputRef"
-        type="file"
-        multiple
-        class="hidden"
-        @change="handleEditAttachmentChange"
-      />
-
-      <div class="edit-modal-header">
-        <div class="edit-modal-title-block">
-          <h3 class="edit-modal-title">编辑内容</h3>
-        </div>
-        <button type="button" class="edit-icon-button nw-action-btn nw-tooltip-anchor" data-tooltip="关闭" aria-label="关闭" @click="showEditModal = false">
-          <UIcon name="i-mdi-close" class="w-5 h-5" />
-        </button>
-      </div>
-
-      <div class="edit-modal-body">
-        <textarea
-          ref="editTextareaRef"
-          v-model="editingContent"
-          placeholder="编辑内容..."
-          rows="10"
-          class="edit-content-textarea"
+<UModal title="编辑内容" v-model:open="showEditModal" :ui="{ content: 'sm:max-w-3xl' }">
+  <template #content>
+      <div class="edit-modal-shell" :class="{ 'is-dark': props.isContentDark }">
+        <input
+          ref="editAttachmentInputRef"
+          type="file"
+          multiple
+          class="hidden"
+          @change="handleEditAttachmentChange"
         />
 
-        <div class="edit-toolbar">
-          <div class="edit-toolbar-left">
-            <AudioRecorder
-              @audio-uploaded="handleEditAudioUploaded"
-              @upload-progress="handleEditAudioUploadProgress"
-              @prepare-insert="prepareEditAudioInsert"
-              @insert-cancelled="clearEditAudioInsertTarget"
-            />
-            <button
-              type="button"
-              class="tb-btn edit-media-button nw-action-btn nw-tooltip-anchor"
-              data-tooltip="上传附件"
-              aria-label="上传附件"
-              :disabled="isEditUploading"
-              @click="triggerEditAttachmentInput"
-            >
-              <UIcon :name="editUploadKind === 'attachment' ? 'i-mdi-loading' : 'i-heroicons-paper-clip'" class="w-5 h-5" :class="{ 'edit-spin': editUploadKind === 'attachment' }" />
-            </button>
-            <button v-if="canUploadMusic" type="button" class="tb-btn edit-media-button nw-action-btn nw-tooltip-anchor" data-tooltip="上传音乐" aria-label="上传音乐" :disabled="isSaving || isEditUploading" @pointerdown="prepareEditMusicInsert" @mousedown.prevent @click="openEditMusicPicker">
-              <UIcon name="i-mdi-music-note-plus" class="w-5 h-5" />
-            </button>
-            <CommonTagPicker
-              v-if="showEditModal && userStore.isLogin"
-              :tags="userStore.user?.commonTags || []"
-              :get-editor="getEditTextareaElement"
-              :dark="props.isContentDark"
-              :disabled="isSaving"
-              button-class="tb-btn edit-media-button nw-action-btn nw-tooltip-anchor"
-            />
-            <div v-if="canChangeVisibility" ref="editVisibilityControlRef" class="visibility-control nw-action-btn nw-action-btn--label nw-tooltip-anchor" :data-tooltip="`可见范围：${editVisibilityLabel}`">
-              <UIcon :name="editVisibilityIcon" class="w-5 h-5" />
+        <div class="edit-modal-header">
+          <div class="edit-modal-title-block">
+            <h3 class="edit-modal-title">编辑内容</h3>
+          </div>
+          <button type="button" class="edit-icon-button nw-action-btn nw-tooltip-anchor" data-tooltip="关闭" aria-label="关闭" @click="showEditModal = false">
+            <UIcon name="i-mdi-close" class="w-5 h-5" />
+          </button>
+        </div>
+
+        <div class="edit-modal-body">
+          <textarea
+            ref="editTextareaRef"
+            v-model="editingContent"
+            placeholder="编辑内容..."
+            rows="10"
+            class="edit-content-textarea"
+          />
+
+          <div class="edit-toolbar">
+            <div class="edit-toolbar-left">
+              <AudioRecorder
+                @audio-uploaded="handleEditAudioUploaded"
+                @upload-progress="handleEditAudioUploadProgress"
+                @prepare-insert="prepareEditAudioInsert"
+                @insert-cancelled="clearEditAudioInsertTarget"
+              />
               <button
                 type="button"
-                class="visibility-trigger"
-                aria-label="选择可见范围"
-                aria-haspopup="listbox"
-                :aria-expanded="showEditVisibilityMenu"
-                @click.stop="toggleEditVisibilityMenu"
+                class="tb-btn edit-media-button nw-action-btn nw-tooltip-anchor"
+                data-tooltip="上传附件"
+                aria-label="上传附件"
+                :disabled="isEditUploading"
+                @click="triggerEditAttachmentInput"
               >
-                <span>{{ editVisibilityLabel }}</span>
-                <UIcon name="i-heroicons-chevron-down-20-solid" class="w-3 h-3" />
+                <UIcon :name="editUploadKind === 'attachment' ? 'i-mdi-loading' : 'i-heroicons-paper-clip'" class="w-5 h-5" :class="{ 'edit-spin': editUploadKind === 'attachment' }" />
               </button>
+              <button v-if="canUploadMusic" type="button" class="tb-btn edit-media-button nw-action-btn nw-tooltip-anchor" data-tooltip="上传音乐" aria-label="上传音乐" :disabled="isSaving || isEditUploading" @pointerdown="prepareEditMusicInsert" @mousedown.prevent @click="openEditMusicPicker">
+                <UIcon name="i-mdi-music-note-plus" class="w-5 h-5" />
+              </button>
+              <CommonTagPicker
+                v-if="showEditModal && userStore.isLogin"
+                :tags="userStore.user?.commonTags || []"
+                :get-editor="getEditTextareaElement"
+                :dark="props.isContentDark"
+                :disabled="isSaving"
+                button-class="tb-btn edit-media-button nw-action-btn nw-tooltip-anchor"
+              />
+              <div v-if="canChangeVisibility" ref="editVisibilityControlRef" class="visibility-control nw-action-btn nw-action-btn--label nw-tooltip-anchor" :data-tooltip="`可见范围：${editVisibilityLabel}`">
+                <UIcon :name="editVisibilityIcon" class="w-5 h-5" />
+                <button
+                  type="button"
+                  class="visibility-trigger"
+                  aria-label="选择可见范围"
+                  aria-haspopup="listbox"
+                  :aria-expanded="showEditVisibilityMenu"
+                  @click.stop="toggleEditVisibilityMenu"
+                >
+                  <span>{{ editVisibilityLabel }}</span>
+                  <UIcon name="i-heroicons-chevron-down-20-solid" class="w-3 h-3" />
+                </button>
+              </div>
+              <div v-if="canChangePublishTime" ref="editPublishTimeControlRef" class="publish-time-control nw-action-btn nw-action-btn--label nw-tooltip-anchor" :data-tooltip="editPublishTimeLabel === '选择时间' ? '自定义发布时间' : `发布时间：${editPublishTimeLabel}`">
+                <UIcon name="i-mdi-calendar-clock-outline" class="w-5 h-5" />
+                <button
+                  type="button"
+                  class="publish-time-trigger"
+                  aria-label="选择发布时间"
+                  aria-haspopup="dialog"
+                  :aria-expanded="showEditPublishDateMenu"
+                  @click.stop="toggleEditPublishDateMenu"
+                >
+                  <span>{{ editPublishTimeLabel }}</span>
+                  <UIcon name="i-heroicons-chevron-down-20-solid" class="w-3 h-3" />
+                </button>
+              </div>
             </div>
-            <div v-if="canChangePublishTime" ref="editPublishTimeControlRef" class="publish-time-control nw-action-btn nw-action-btn--label nw-tooltip-anchor" :data-tooltip="editPublishTimeLabel === '选择时间' ? '自定义发布时间' : `发布时间：${editPublishTimeLabel}`">
-              <UIcon name="i-mdi-calendar-clock-outline" class="w-5 h-5" />
-              <button
-                type="button"
-                class="publish-time-trigger"
-                aria-label="选择发布时间"
-                aria-haspopup="dialog"
-                :aria-expanded="showEditPublishDateMenu"
-                @click.stop="toggleEditPublishDateMenu"
-              >
-                <span>{{ editPublishTimeLabel }}</span>
-                <UIcon name="i-heroicons-chevron-down-20-solid" class="w-3 h-3" />
-              </button>
+          </div>
+
+          <span v-if="isEditUploading" class="edit-upload-status">{{ editUploadLabel }} {{ editUploadProgress }}%</span>
+
+          <div class="edit-preview-block">
+            <div class="edit-preview-title">预览</div>
+            <div :class="['edit-preview-surface', { 'edit-preview-surface--shadow-open': editPreviewHasAttachmentCard }]">
+              <MarkdownRenderer :content="editingContent" :message-id="0" :draft-music-preview="true" :enableGithubCard="props.siteConfig?.enableGithubCard === true" />
             </div>
           </div>
         </div>
 
-        <span v-if="isEditUploading" class="edit-upload-status">{{ editUploadLabel }} {{ editUploadProgress }}%</span>
-
-        <div class="edit-preview-block">
-          <div class="edit-preview-title">预览</div>
-          <div :class="['edit-preview-surface', { 'edit-preview-surface--shadow-open': editPreviewHasAttachmentCard }]">
-            <MarkdownRenderer :content="editingContent" :message-id="0" :draft-music-preview="true" :enableGithubCard="props.siteConfig?.enableGithubCard === true" />
-          </div>
+        <div class="edit-modal-footer">
+          <button type="button" class="edit-footer-button nw-action-btn nw-action-btn--label" :disabled="isSaving" @click="showEditModal = false">取消</button>
+          <button type="button" class="edit-footer-button nw-action-btn nw-action-btn--label nw-action-btn--primary" :disabled="isSaving" @click="saveEditedMessage">
+            <UIcon v-if="isSaving" name="i-mdi-loading" class="w-4 h-4 edit-spin" />
+            <span>{{ isSaving ? '保存中' : '保存' }}</span>
+          </button>
         </div>
+    <MusicTrackPicker v-if="showEditMusicPicker && showEditModal && canUploadMusic" :key="editMusicPickerGeneration" @select="handleEditMusicSelected" @close="closeEditMusicPicker" />
       </div>
-
-      <div class="edit-modal-footer">
-        <button type="button" class="edit-footer-button nw-action-btn nw-action-btn--label" :disabled="isSaving" @click="showEditModal = false">取消</button>
-        <button type="button" class="edit-footer-button nw-action-btn nw-action-btn--label nw-action-btn--primary" :disabled="isSaving" @click="saveEditedMessage">
-          <UIcon v-if="isSaving" name="i-mdi-loading" class="w-4 h-4 edit-spin" />
-          <span>{{ isSaving ? '保存中' : '保存' }}</span>
-        </button>
-      </div>
-  <MusicTrackPicker v-if="showEditMusicPicker && showEditModal && canUploadMusic" :key="editMusicPickerGeneration" @select="handleEditMusicSelected" @close="closeEditMusicPicker" />
-    </div>
-  </UModal>
+  </template>
+</UModal>
 
   <Teleport to="body">
     <div
@@ -259,7 +261,6 @@ MessageList opens/closes it but does not mutate its internal draft. -->
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRuntimeConfig } from '#imports'
-import { useToast } from '#ui/composables/useToast'
 import AudioRecorder from './AudioRecorderButton.vue'
 import CommonTagPicker from './CommonTagPicker.vue'
 import MarkdownRenderer from './MarkdownRenderer.vue'
@@ -275,6 +276,7 @@ import { createNoteMusicMarkdown } from '~/utils/note-music'
 
 // Owns the complete edit-dialog lifecycle. MessageList only decides whether an
 // edit may start and applies the saved patch emitted through this interface.
+const toast = useToast()
 const props = defineProps<{ siteConfig?: any; isContentDark?: boolean }>()
 const emit = defineEmits<{ saved: [payload: { id: number; patch: any }] }>()
 const config = useRuntimeConfig()
@@ -776,7 +778,7 @@ const resetEditUploadState = () => {
 
 const triggerEditAttachmentInput = () => {
   if (!userStore.isLogin) {
-    useToast().add({ title: '提示', description: '请登录后操作', color: 'orange', timeout: 2000 })
+    toast.add({ title: '提示', description: '请登录后操作', color: 'warning', duration: 2000 })
     return
   }
   if (isEditUploading.value) return
@@ -808,21 +810,21 @@ const handleEditAttachmentChange = async (event: Event) => {
       async (uploaded) => {
         if (uploaded.length) await insertEditingMarkdown(uploaded.map((item) => item.markdown).join(''))
         editUploadProgress.value = 100
-        useToast().add({
+        toast.add({
           title: '成功',
           description: uploaded.length > 1 ? `已上传 ${uploaded.length} 个附件` : '附件上传成功',
-          color: 'green',
-          timeout: 2000
+          color: 'success',
+          duration: 2000
         })
       },
     )
   } catch (error: any) {
     if (!isCurrentUpload()) return
-    useToast().add({
+    toast.add({
       title: '错误',
       description: error?.message || '附件上传失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     })
   } finally {
     if (input) input.value = ''
@@ -896,10 +898,10 @@ const saveEditedMessage = async () => {
     const canUpdatePublishTime = canChangePublishTime.value
     const nextCreatedAt = canUpdatePublishTime ? datetimeLocalToISO(submittedPublishedAtInput) : ''
     if (canUpdatePublishTime && submittedPublishedAtInput && !nextCreatedAt) {
-      useToast().add({
+      toast.add({
         title: '发布时间格式无效',
-        color: 'red',
-        timeout: 2000
+        color: 'error',
+        duration: 2000
       });
       return;
     }
@@ -910,11 +912,11 @@ const saveEditedMessage = async () => {
 
     // 检查内容、发布时间或可见范围是否有修改
     if (!contentChanged && !publishTimeChanged && !visibilityChanged) {
-      useToast().add({
+      toast.add({
         title: '内容未修改',
         description: '请修改内容、发布时间或可见范围后再保存',
-        color: 'orange',
-        timeout: 2000
+        color: 'warning',
+        duration: 2000
       });
       return;
     }
@@ -962,10 +964,10 @@ const saveEditedMessage = async () => {
           || editingPublishedAtInput.value !== submittedPublishedAtInput
         ) return
         showEditModal.value = false;
-        useToast().add({
+        toast.add({
           title: '更新成功',
-          color: 'green',
-          timeout: 2000
+          color: 'success',
+          duration: 2000
         });
       })
     } else {
@@ -974,10 +976,10 @@ const saveEditedMessage = async () => {
   } catch (error) {
     if (!editSession.isCurrent(session) || !showEditModal.value) return
     console.error('更新消息失败:', error);
-    useToast().add({
+    toast.add({
       title: '更新失败',
-      color: 'red',
-      timeout: 2000
+      color: 'error',
+      duration: 2000
     });
   } finally {
     if (editSession.isCurrent(session)) isSaving.value = false;

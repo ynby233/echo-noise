@@ -98,12 +98,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useToast } from '#ui/composables/useToast'
 import { usePwaManager } from '~/composables/usePwaManager'
 import type { WebPushPreferences } from '~/types/pwa'
 
 defineProps<{ dark?: boolean; embedded?: boolean; title?: string }>()
 
+const toast = useToast()
 const pwa = usePwaManager()
 const loading = ref(true)
 const saving = ref(false)
@@ -198,23 +198,23 @@ const toggleSubscription = async () => {
   try {
     if (pushSubscribed.value) await pwa.disableNotifications()
     else await pwa.enableNotifications()
-    useToast().add({
+    toast.add({
       title: pushSubscribed.value ? '系统推送已开启' : '此浏览器已关闭系统推送',
-      color: pushSubscribed.value ? 'green' : 'gray',
+      color: pushSubscribed.value ? 'success' : 'neutral',
     })
   } catch (error: any) {
     const message = error?.message || '浏览器未提供详细原因，请重新打开应用后重试'
     actionError.value = message
-    useToast().add({ title: '未能更改系统推送', description: message, color: 'red' })
+    toast.add({ title: '未能更改系统推送', description: message, color: 'error' })
   }
 }
 
 const copyActionError = async () => {
   try {
     await navigator.clipboard.writeText(diagnosticText.value)
-    useToast().add({ title: '错误详情已复制', description: '请把复制的文字完整发给开发者。', color: 'green' })
+    toast.add({ title: '错误详情已复制', description: '请把复制的文字完整发给开发者。', color: 'success' })
   } catch {
-    useToast().add({ title: '复制失败', description: '请长按“失败详情”文字并复制，或截取完整错误卡片。', color: 'red' })
+    toast.add({ title: '复制失败', description: '请长按“失败详情”文字并复制，或截取完整错误卡片。', color: 'error' })
   }
 }
 
@@ -223,9 +223,9 @@ const save = async () => {
   try {
     await pwa.savePreferences({ ...draft })
     copyPreferences()
-    useToast().add({ title: '推送偏好已保存', color: 'green' })
+    toast.add({ title: '推送偏好已保存', color: 'success' })
   } catch (error: any) {
-    useToast().add({ title: '保存失败', description: error?.message || '请稍后重试', color: 'red' })
+    toast.add({ title: '保存失败', description: error?.message || '请稍后重试', color: 'error' })
   } finally {
     saving.value = false
   }
@@ -235,13 +235,13 @@ const sendTest = async () => {
   testing.value = true
   try {
     await pwa.sendTestNotification()
-    useToast().add({
+    toast.add({
       title: '测试通知已加入发送队列',
       description: '后台将向所有已开启推送的登录浏览器投递；此提示不代表系统已经展示通知。',
-      color: 'green',
+      color: 'success',
     })
   } catch (error: any) {
-    useToast().add({ title: '测试通知发送失败', description: error?.message || '请稍后重试', color: 'red' })
+    toast.add({ title: '测试通知发送失败', description: error?.message || '请稍后重试', color: 'error' })
   } finally {
     testing.value = false
   }

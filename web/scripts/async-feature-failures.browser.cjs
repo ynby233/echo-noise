@@ -7,17 +7,7 @@ const http = require('node:http')
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const web = path.resolve(__dirname, '..')
 const output = path.resolve(process.env.TEST_OUTPUT_ROOT || path.join(web, '.output/public'))
-const manifest = JSON.parse(fs.readFileSync(path.join(web, '.nuxt/dist/server/client.manifest.json'), 'utf8'))
-const renderer = manifest['utils/markdown-renderer-engine.ts']
-assert(renderer?.isDynamicEntry, 'the current build contains a lazy Markdown engine entry')
-const rendererFile = renderer.file
-// Only block a static dependency with a lazy recovery copy. An initial app
-// chunk may also appear in imports and blocking it would prevent boot.
-const rendererDependency = renderer.imports?.map(key => manifest[key].file)
-  .find(file => fs.existsSync(path.join(output, '_nuxt', '__retry__', file)))
 const matchesChunk = file => url => url.pathname === `/_nuxt/${file}` || url.pathname === `/_nuxt/__retry__/${file}`
-const editor = manifest['components/index/VditorEditor.vue'].file
-const search = manifest['components/index/Searchmode.vue'].file
 const results = []
 const securityHeaders = fs.readFileSync(path.join(web, '../internal/middleware/security_headers.go'), 'utf8')
 const contentSecurityPolicy = securityHeaders.match(/const siteContentSecurityPolicy = "([^"]+)"/)?.[1]
@@ -48,8 +38,26 @@ const server = http.createServer((req, res) => {
 })
 
 ;(async () => {
+  const { default: manifest } = await import('../node_modules/.cache/nuxt/.nuxt/dist/server/client.manifest.mjs')
+  const renderer = manifest['utils/markdown-renderer-engine.ts']
+  assert(renderer?.isDynamicEntry, 'the current build contains a lazy Markdown engine entry')
+  const rendererFile = renderer.file
+  // Blocking an initial app dependency would prevent boot. Target a lazy dependency with a retry copy.
+  const rendererDependency = renderer.imports?.map(key => manifest[key].file)
+    .find(file => fs.existsSync(path.join(output, '_nuxt', '__retry__', file)))
+  const editor = manifest['components/index/VditorEditor.vue'].file
+  const searchEntry = manifest['components/index/Searchmode.vue']
+  const search = searchEntry.file
+  const searchStyle = searchEntry.css?.[0]
+  assert(searchStyle, 'the lazy search entry has a stylesheet to fault')
   // A stale fault target must fail the test before any success can be reported.
-  for (const file of [rendererFile, `__retry__/${rendererFile}`, editor, search]) assert(fs.existsSync(path.join(output, '_nuxt', file)), `current build contains ${file}`)
+  for (const file of [rendererFile, `__retry__/${rendererFile}`, editor, search, `__retry__/${search}`, searchStyle]) {
+    assert(fs.existsSync(path.join(output, '_nuxt', file)), `current build contains ${file}`)
+  }
+  const retryDir = path.join(output, '_nuxt', '__retry__')
+  for (const file of fs.readdirSync(retryDir).filter(name => name.endsWith('.js'))) {
+    assert(!fs.readFileSync(path.join(retryDir, file), 'utf8').includes('__VITE_PRELOAD__'), `Vite finalized preload dependencies in ${file}`)
+  }
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${server.address().port}`
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true })
@@ -141,7 +149,7 @@ const server = http.createServer((req, res) => {
         row.requests.push({ url: route.request().url(), blocked })
         return blocked ? route.abort('failed') : route.continue()
       })
-      if (mode.includes('css')) await page.route('**/_nuxt/Searchmode*.css*', route => {
+      if (mode.includes('css')) await page.route(url => url.pathname === `/_nuxt/${searchStyle}`, route => {
         row.requests.push({ url: route.request().url(), blocked })
         return blocked ? route.abort('failed') : route.continue()
       })
@@ -214,6 +222,9 @@ const server = http.createServer((req, res) => {
           blocked = false
           await page.getByRole('alert').filter({ hasText: '搜索加载失败' }).getByRole('button', { name: '重试', exact: true }).click()
           await page.getByPlaceholder('请输入关键词').waitFor()
+          const cssRequests = row.requests.filter(request => new URL(request.url).pathname === `/_nuxt/${searchStyle}`)
+          assert(cssRequests.some(request => request.blocked) && cssRequests.some(request => !request.blocked),
+            'search requested the failed stylesheet again on retry')
         }
         assert.deepEqual(row.errors, [], 'handled loading failures do not become uncaught page exceptions')
         row.passed = true

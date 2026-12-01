@@ -9,7 +9,7 @@
       :theme="theme"
     >
       <template #actions>
-        <UButton class="admin-action" size="sm" color="gray" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton>
+        <UButton class="admin-action" size="sm" color="neutral" variant="soft" icon="i-heroicons-arrow-path" :loading="loading" @click="load">刷新</UButton>
       </template>
     </AdminModuleHeader>
 
@@ -23,8 +23,8 @@
           </div>
         </div>
         <div class="note-policy-controls">
-          <USelect v-model="retentionDays" class="admin-select w-full sm:w-48" :options="retentionOptions" :disabled="retentionLoading" aria-label="自动清理保留期限" @change="saveRetention" />
-          <label class="note-notify-toggle"><span>站长删除时通知作者</span><UToggle v-model="notifyByPrimary" :disabled="retentionLoading" @change="saveRetention" /></label>
+          <USelect v-model="retentionDays" class="admin-select w-full sm:w-48" :items="retentionOptions" :disabled="retentionLoading" aria-label="自动清理保留期限" @update:model-value="saveRetention" />
+          <label class="note-notify-toggle"><span>站长删除时通知作者</span><USwitch v-model="notifyByPrimary" :disabled="retentionLoading" @update:model-value="saveRetention" /></label>
         </div>
       </div>
 
@@ -36,36 +36,36 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <UButton class="admin-action" size="sm" color="primary" variant="solid" icon="i-heroicons-funnel" :loading="loading" @click="applyFilters">应用筛选</UButton>
-            <UButton class="admin-action" size="sm" color="gray" variant="soft" :disabled="loading" @click="resetFilters">清空条件</UButton>
+            <UButton class="admin-action" size="sm" color="neutral" variant="soft" :disabled="loading" @click="resetFilters">清空条件</UButton>
           </div>
         </div>
         <div class="note-filter-grid">
           <label class="note-filter-field"><span>正文关键词</span><UInput class="admin-input" v-model="filters.keyword" placeholder="输入正文内容" @keyup.enter="applyFilters" /></label>
-          <label class="note-filter-field"><span>笔记 ID</span><UInput class="admin-input" v-model="filters.id" type="number" placeholder="精确匹配" @keyup.enter="applyFilters" /></label>
-          <label class="note-filter-field"><span>作者 ID</span><UInput class="admin-input" v-model="filters.authorId" type="number" placeholder="精确匹配" @keyup.enter="applyFilters" /></label>
+          <label class="note-filter-field"><span>笔记 ID</span><UInput class="admin-input" :model-value="filters.id" type="number" @update:model-value="filters.id = String($event ?? '')" placeholder="精确匹配" @keyup.enter="applyFilters" /></label>
+          <label class="note-filter-field"><span>作者 ID</span><UInput class="admin-input" :model-value="filters.authorId" type="number" @update:model-value="filters.authorId = String($event ?? '')" placeholder="精确匹配" @keyup.enter="applyFilters" /></label>
           <label class="note-filter-field"><span>作者用户名</span><UInput class="admin-input" v-model="filters.username" placeholder="输入用户名" @keyup.enter="applyFilters" /></label>
           <label class="note-filter-field"><span>标签</span><UInput class="admin-input" v-model="filters.tag" placeholder="不含 #" @keyup.enter="applyFilters" /></label>
-          <label class="note-filter-field"><span>可见性</span><USelect class="admin-select" v-model="filters.visibility" :options="visibilityOptions" @change="applyFilters" /></label>
-          <label class="note-filter-field"><span>创建日期（从）</span><UInput class="admin-input" v-model="filters.createdFrom" type="date" @change="applyFilters" /></label>
-          <label class="note-filter-field"><span>创建日期（至）</span><UInput class="admin-input" v-model="filters.createdTo" type="date" @change="applyFilters" /></label>
-          <label class="note-filter-field"><span>全站置顶</span><USelect class="admin-select" v-model="filters.pinned" :options="booleanOptions('全站置顶')" @change="applyFilters" /></label>
-          <label class="note-filter-field"><span>附件</span><USelect class="admin-select" v-model="filters.hasAttachment" :options="booleanOptions('附件')" @change="applyFilters" /></label>
-          <label class="note-filter-field"><span>排序方式</span><USelect class="admin-select" v-model="filters.sort" :options="sortOptions" @change="applyFilters" /></label>
+          <label class="note-filter-field"><span>可见性</span><USelect class="admin-select" :model-value="filters.visibility || 'all'" :items="visibilityOptions" @update:model-value="setSelectFilter('visibility', $event)" /></label>
+          <label class="note-filter-field"><span>创建日期（从）</span><UInput class="admin-input" v-model="filters.createdFrom" type="date" @update:model-value="applyFilters" /></label>
+          <label class="note-filter-field"><span>创建日期（至）</span><UInput class="admin-input" v-model="filters.createdTo" type="date" @update:model-value="applyFilters" /></label>
+          <label class="note-filter-field"><span>全站置顶</span><USelect class="admin-select" :model-value="filters.pinned || 'all'" :items="booleanOptions('全站置顶')" @update:model-value="setSelectFilter('pinned', $event)" /></label>
+          <label class="note-filter-field"><span>附件</span><USelect class="admin-select" :model-value="filters.hasAttachment || 'all'" :items="booleanOptions('附件')" @update:model-value="setSelectFilter('hasAttachment', $event)" /></label>
+          <label class="note-filter-field"><span>排序方式</span><USelect class="admin-select" :model-value="filters.sort || 'all'" :items="sortOptions" @update:model-value="setSelectFilter('sort', $event)" /></label>
         </div>
       </section>
 
       <AdminSelectionBar :selected="selected.length" :total="rows.length" :all-selected="allSelected" :disabled="loading || actionLoading" scope-label="全选当前页" @select-all="toggleAll" @clear="clearSelection">
         <template #summary>已选 {{ selected.length }} 条笔记</template>
-        <UButton class="admin-action" v-if="!recycleBin && canTrash" size="sm" color="orange" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchTrash">移入回收站</UButton>
+        <UButton class="admin-action" v-if="!recycleBin && canTrash" size="sm" color="warning" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchTrash">移入回收站</UButton>
         <UButton class="admin-action" v-if="recycleBin && canRestore" size="sm" color="primary" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchRestore">恢复所选</UButton>
-        <UButton class="admin-action" v-if="recycleBin && canPermanentlyDelete" size="sm" color="red" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchPermanentDelete">永久删除所选</UButton>
+        <UButton class="admin-action" v-if="recycleBin && canPermanentlyDelete" size="sm" color="error" variant="soft" :disabled="!selected.length" :loading="actionLoading" @click="batchPermanentDelete">永久删除所选</UButton>
       </AdminSelectionBar>
       <div v-if="recycleBin ? (canRestore || canPermanentlyDelete) : canTrash" class="note-filtered-actions">
         <span>当前筛选共 {{ total }} 条 · 以下操作包含其他页</span>
         <div>
-          <UButton class="admin-action" v-if="!recycleBin && canTrash" size="sm" color="orange" variant="soft" :disabled="!total" :loading="actionLoading" @click="batchFiltered">全选当前筛选结果并移入回收站</UButton>
+          <UButton class="admin-action" v-if="!recycleBin && canTrash" size="sm" color="warning" variant="soft" :disabled="!total" :loading="actionLoading" @click="batchFiltered">全选当前筛选结果并移入回收站</UButton>
           <UButton class="admin-action" v-if="recycleBin && canRestore" size="sm" color="primary" variant="soft" :disabled="!total" :loading="actionLoading" @click="batchFilteredRestore">全选当前筛选结果并恢复</UButton>
-          <UButton class="admin-action" v-if="recycleBin && canPermanentlyDelete" size="sm" color="red" variant="soft" :disabled="!total" :loading="actionLoading" @click="batchFilteredPermanentDelete">全选当前筛选结果并永久删除</UButton>
+          <UButton class="admin-action" v-if="recycleBin && canPermanentlyDelete" size="sm" color="error" variant="soft" :disabled="!total" :loading="actionLoading" @click="batchFilteredPermanentDelete">全选当前筛选结果并永久删除</UButton>
         </div>
       </div>
 
@@ -85,7 +85,7 @@
               </div>
               <div class="note-row-meta">
                 <span>作者：<span class="font-medium">{{ row.username || row.user_id }}</span><span v-if="row.username" class="ml-1 text-xs" :class="theme?.mutedText || 'text-slate-500'">ID {{ row.user_id }}</span></span>
-                <span><UBadge class="admin-badge" color="gray" size="xs" variant="soft">{{ visibilityLabel(row.visibility) }}</UBadge></span>
+                <span><UBadge class="admin-badge" color="neutral" size="xs" variant="soft">{{ visibilityLabel(row.visibility) }}</UBadge></span>
                 <span>{{ recycleBin ? '删除时间' : '创建时间' }}：{{ formatDate(recycleBin ? row.deleted_at : row.created_at) }}</span>
               </div>
               <div v-if="detailId === row.id">
@@ -98,16 +98,16 @@
               </div>
             </div>
                 <div class="note-row-actions">
-                  <UButton class="admin-action" size="sm" variant="soft" color="gray" @click="toggleDetail(row.id)">{{ detailId === row.id ? '收起' : '详情' }}</UButton>
+                  <UButton class="admin-action" size="sm" variant="soft" color="neutral" @click="toggleDetail(row.id)">{{ detailId === row.id ? '收起' : '详情' }}</UButton>
                   <template v-if="!recycleBin && !row.is_guestbook">
                     <UButton class="admin-action" v-if="canEdit" size="sm" variant="soft" color="primary" :loading="actionLoading" @click="editOne(row)">编辑</UButton>
                     <UButton class="admin-action" v-if="canChangeVisibility" size="sm" variant="soft" color="primary" :loading="actionLoading" @click="changeVisibilityOne(row)">可见性</UButton>
                     <UButton class="admin-action" v-if="canChangePublishTime" size="sm" variant="soft" color="primary" :loading="actionLoading" @click="changePublishTimeOne(row)">发布时间</UButton>
                     <UButton class="admin-action" v-if="canPinGlobal" size="sm" variant="soft" color="primary" :loading="actionLoading" @click="toggleGlobalPinOne(row)">{{ row.pinned ? '取消全站置顶' : '全站置顶' }}</UButton>
                   </template>
-                  <UButton class="admin-action" v-if="!recycleBin && !row.is_guestbook && canTrash" size="sm" variant="soft" color="orange" :loading="actionLoading" @click="trashOne(row.id)">移入回收站</UButton>
+                  <UButton class="admin-action" v-if="!recycleBin && !row.is_guestbook && canTrash" size="sm" variant="soft" color="warning" :loading="actionLoading" @click="trashOne(row.id)">移入回收站</UButton>
                   <UButton class="admin-action" v-if="recycleBin && !row.is_guestbook && canRestore" size="sm" variant="soft" color="primary" :loading="actionLoading" @click="restoreOne(row.id)">恢复</UButton>
-                  <UButton class="admin-action" v-if="recycleBin && !row.is_guestbook && canPermanentlyDelete" size="sm" variant="soft" color="red" :loading="actionLoading" @click="permanentDeleteOne(row.id)">永久删除</UButton>
+                  <UButton class="admin-action" v-if="recycleBin && !row.is_guestbook && canPermanentlyDelete" size="sm" variant="soft" color="error" :loading="actionLoading" @click="permanentDeleteOne(row.id)">永久删除</UButton>
                 </div>
 
           </article>
@@ -117,9 +117,9 @@
       <div class="note-pagination" :class="theme?.mutedText || 'text-slate-500'">
         <span>共 {{ total }} 条 · 每页 {{ pageSize }} 条</span>
         <div class="flex items-center gap-2">
-          <UButton class="admin-action" size="sm" variant="soft" color="gray" :disabled="page <= 1 || loading" @click="page--; load()">上一页</UButton>
+          <UButton class="admin-action" size="sm" variant="soft" color="neutral" :disabled="page <= 1 || loading" @click="page--; load()">上一页</UButton>
           <span class="min-w-16 text-center">第 {{ page }} 页</span>
-          <UButton class="admin-action" size="sm" variant="soft" color="gray" :disabled="page * pageSize >= total || loading" @click="page++; load()">下一页</UButton>
+          <UButton class="admin-action" size="sm" variant="soft" color="neutral" :disabled="page * pageSize >= total || loading" @click="page++; load()">下一页</UButton>
         </div>
       </div>
     </div>
@@ -166,16 +166,16 @@ const pageSize = 20
 const total = ref(0)
 const filters = reactive({ keyword: '', id: '', authorId: '', username: '', tag: '', visibility: '', createdFrom: '', createdTo: '', pinned: '', hasAttachment: '', sort: '' })
 const visibilityOptions = [
-  { label: '全部可见性', value: '' },
+  { label: '全部可见性', value: 'all' },
   { label: '公开', value: 'public' },
   { label: '登录用户', value: 'users' },
   { label: '联系人', value: 'contacts' },
   { label: '私密', value: 'private' }
 ]
-const booleanOptions = (label: string) => [{ label: `${label}：全部`, value: '' }, { label: `${label}：是`, value: 'true' }, { label: `${label}：否`, value: 'false' }]
+const booleanOptions = (label: string) => [{ label: `${label}：全部`, value: 'all' }, { label: `${label}：是`, value: 'true' }, { label: `${label}：否`, value: 'false' }]
 const sortOptions = computed(() => props.recycleBin
-  ? [{ label: '默认排序', value: '' }, { label: '最新删除', value: 'deleted_desc' }, { label: '最早删除', value: 'deleted_asc' }, { label: '最新创建', value: 'created_desc' }, { label: '最早创建', value: 'created_asc' }]
-  : [{ label: '默认排序', value: '' }, { label: '最新创建', value: 'created_desc' }, { label: '最早创建', value: 'created_asc' }, { label: '置顶优先', value: 'pinned' }])
+  ? [{ label: '默认排序', value: 'all' }, { label: '最新删除', value: 'deleted_desc' }, { label: '最早删除', value: 'deleted_asc' }, { label: '最新创建', value: 'created_desc' }, { label: '最早创建', value: 'created_asc' }]
+  : [{ label: '默认排序', value: 'all' }, { label: '最新创建', value: 'created_desc' }, { label: '最早创建', value: 'created_asc' }, { label: '置顶优先', value: 'pinned' }])
 const endpoint = computed(() => props.recycleBin ? 'admin/recycle-bin' : 'admin/notes')
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every((row) => selected.value.includes(row.id)))
 
@@ -192,6 +192,10 @@ const applyFilters = () => {
   clearSelection()
   void load()
 }
+const setSelectFilter = (key: 'visibility' | 'pinned' | 'hasAttachment' | 'sort', value: string) => {
+  filters[key] = value === 'all' ? '' : value
+  applyFilters()
+}
 const resetFilters = () => {
   Object.assign(filters, { keyword: '', id: '', authorId: '', username: '', tag: '', visibility: '', createdFrom: '', createdTo: '', pinned: '', hasAttachment: '', sort: '' })
   applyFilters()
@@ -205,7 +209,7 @@ const permissionChanged = createNoteManagerPermissionHandler({
     detailId.value = null
   },
   refreshCapabilities,
-  notify: () => toast.add({ title: '权限已变化', description: '当前权限已变化，请刷新页面', color: 'orange' })
+  notify: () => toast.add({ title: '权限已变化', description: '当前权限已变化，请刷新页面', color: 'warning' })
 })
 let resetScheduled = false
 const resetPermissionGuard = () => {
@@ -265,14 +269,14 @@ const runAction = async (request: () => Promise<any>) => {
       const detail = failed > 0
         ? `成功 ${succeeded} 项，失败 ${failed} 项${failures.length ? `：${failures.map((item: any) => item.reason || '操作失败').join('；')}` : ''}`
         : (response.msg || '操作完成')
-      toast.add({ title: failed > 0 ? '部分操作未完成' : '操作完成', description: detail, color: failed > 0 ? 'orange' : 'green' })
+      toast.add({ title: failed > 0 ? '部分操作未完成' : '操作完成', description: detail, color: failed > 0 ? 'warning' : 'success' })
       clearSelection()
       await load()
     } else {
-      toast.add({ title: '操作失败', description: response?.msg || '请缩小筛选范围后重试；如问题持续，请稍后再试', color: 'red' })
+      toast.add({ title: '操作失败', description: response?.msg || '请缩小筛选范围后重试；如问题持续，请稍后再试', color: 'error' })
     }
   } catch (error: any) {
-    toast.add({ title: '操作失败', description: error?.data?.msg || error?.message || '请缩小筛选范围后重试；如问题持续，请稍后再试', color: 'red' })
+    toast.add({ title: '操作失败', description: error?.data?.msg || error?.message || '请缩小筛选范围后重试；如问题持续，请稍后再试', color: 'error' })
   } finally {
     actionLoading.value = false
   }
@@ -336,8 +340,8 @@ const saveRetention = async () => {
   retentionLoading.value = true
   try {
     const response = await putRequest<any>('settings', { recycleBinRetentionDays: next, notifyNoteDeletionByPrimary: notifyByPrimary.value }, { silent: true })
-    if (response?.code === 1) toast.add({ title: '自动清理设置已保存', color: 'green' })
-    else toast.add({ title: '自动清理设置保存失败', description: response?.msg || '请稍后重试', color: 'red' })
+    if (response?.code === 1) toast.add({ title: '自动清理设置已保存', color: 'success' })
+    else toast.add({ title: '自动清理设置保存失败', description: response?.msg || '请稍后重试', color: 'error' })
   } finally {
     retentionLoading.value = false
   }

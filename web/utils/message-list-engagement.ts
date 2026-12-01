@@ -159,7 +159,7 @@ export const createMessageListEngagement = (options: MessageListEngagementOption
     if (!mounted) return
     const currentGeneration = generation
     if (!options.isLoggedIn()) {
-      useToast().add({ title: '请先登录后再点赞', color: 'orange', timeout: 2000 })
+      useToast().add({ title: '请先登录后再点赞', color: 'warning', duration: 2000 })
       return
     }
     const target = messageById(id)
@@ -179,7 +179,7 @@ export const createMessageListEngagement = (options: MessageListEngagementOption
       likes.value[id] = count
       liked.value[id] = data.liked
     } catch (error: unknown) {
-      if (isCurrent()) useToast().add({ title: error instanceof Error ? error.message : '点赞失败', color: 'red', timeout: 2000 })
+      if (isCurrent()) useToast().add({ title: error instanceof Error ? error.message : '点赞失败', color: 'error', duration: 2000 })
     } finally {
       if (likeRequests.get(id) === controller) likeRequests.delete(id)
     }

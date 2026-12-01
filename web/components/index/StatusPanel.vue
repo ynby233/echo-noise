@@ -27,12 +27,12 @@ store. Each selected section owns its data requests, form state and cleanup. -->
       <main class="admin-main-surface flex h-full w-full flex-col overflow-hidden transition-[padding] duration-200" :class="sidebarCollapsed ? 'md:pl-20' : 'md:pl-60'">
         <header class="flex items-center justify-between gap-2 border-b px-3 py-3 md:hidden" :class="[theme.headerBg, theme.border]">
           <div class="flex min-w-0 items-center gap-2"><button class="rounded-lg p-2 shadow" :class="headerButtonClass" @click="sidebarOpen = !sidebarOpen"><UIcon name="i-heroicons-bars-3" class="h-5 w-5" /></button><span class="truncate font-semibold">系统管理面板</span></div>
-          <div class="flex gap-1.5"><UButton icon="i-heroicons-home" size="sm" color="gray" variant="soft" class="admin-action" @click="router.push('/')" /><UButton icon="i-heroicons-power" size="sm" color="red" class="admin-action" @click="handleLogout" /></div>
+          <div class="flex gap-1.5"><UButton icon="i-heroicons-home" size="sm" color="neutral" variant="soft" class="admin-action" @click="router.push('/')" /><UButton icon="i-heroicons-power" size="sm" color="error" class="admin-action" @click="handleLogout" /></div>
         </header>
         <div v-if="sidebarOpen" class="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-[1px] md:hidden" @click="sidebarOpen = false" />
         <header class="admin-desktop-flex admin-topbar-surface sticky top-0 z-30 items-center justify-between gap-3 border-b px-5 py-4" :class="[theme.headerBg, theme.border]">
           <div class="flex min-w-0 items-center"><button class="admin-desktop-toggle-btn" :class="headerButtonClass" :aria-label="sidebarCollapsed ? '展开导航' : '收起导航'" @click="sidebarCollapsed = !sidebarCollapsed"><UIcon :name="sidebarCollapsed ? 'i-heroicons-chevron-double-right' : 'i-heroicons-chevron-double-left'" class="h-5 w-5" /></button><div class="mx-4 h-8 w-px" :class="theme.border" /><div><h1 class="truncate text-xl font-semibold">系统管理面板</h1><p class="mt-1 text-xs" :class="theme.mutedText">统一管理站点配置、内容能力与安全设置</p></div></div>
-          <div class="flex items-center gap-2"><UButton size="sm" color="gray" :variant="panelTheme === 'light' ? 'soft' : 'solid'" class="admin-action" @click="router.push('/')">返回首页</UButton><UButton size="sm" icon="i-heroicons-power" color="red" class="admin-action" @click="handleLogout">退出登录</UButton></div>
+          <div class="flex items-center gap-2"><UButton size="sm" color="neutral" :variant="panelTheme === 'light' ? 'soft' : 'solid'" class="admin-action" @click="router.push('/')">返回首页</UButton><UButton size="sm" icon="i-heroicons-power" color="error" class="admin-action" @click="handleLogout">退出登录</UButton></div>
         </header>
 
         <div ref="mainScroll" class="admin-content-scroll flex-1 overflow-y-auto">

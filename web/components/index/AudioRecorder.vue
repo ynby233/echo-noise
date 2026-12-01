@@ -269,7 +269,7 @@ const cleanupRecording = () => {
 const startRecording = async () => {
   if (!userStore.isLogin) {
     emit('insert-cancelled')
-    toast.add({ title: '提示', description: '请登录后操作', color: 'orange', timeout: 2000 })
+    toast.add({ title: '提示', description: '请登录后操作', color: 'warning', duration: 2000 })
     return
   }
   if (typeof window !== 'undefined' && window.isSecureContext === false) {
@@ -277,14 +277,14 @@ const startRecording = async () => {
     toast.add({
       title: '无法录音',
       description: '录音需要 HTTPS 安全访问；当前 HTTP 地址下浏览器不会开放麦克风。请通过 HTTPS 域名或 localhost 访问后再试。',
-      color: 'red',
-      timeout: 7000,
+      color: 'error',
+      duration: 7000,
     })
     return
   }
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
     emit('insert-cancelled')
-    toast.add({ title: '无法录音', description: '当前浏览器不支持网页录音，或浏览器未开放麦克风接口。', color: 'red' })
+    toast.add({ title: '无法录音', description: '当前浏览器不支持网页录音，或浏览器未开放麦克风接口。', color: 'error' })
     return
   }
 
@@ -319,7 +319,7 @@ const startRecording = async () => {
     cleanupRecording()
     showMenu.value = false
     emit('insert-cancelled')
-    toast.add({ title: '无法录音', description: error?.message || '无法访问麦克风', color: 'red' })
+    toast.add({ title: '无法录音', description: error?.message || '无法访问麦克风', color: 'error' })
   }
 }
 
@@ -414,7 +414,7 @@ const stopAndPrepare = async () => {
     cleanupRecording()
     showMenu.value = false
     emit('insert-cancelled')
-    toast.add({ title: '错误', description: error?.message || '录音处理失败', color: 'red' })
+    toast.add({ title: '错误', description: error?.message || '录音处理失败', color: 'error' })
   } finally {
     isProcessing.value = false
   }
@@ -441,11 +441,11 @@ const submitRecording = async () => {
     if (!uploaded.length) throw new Error('录音上传失败')
     uploaded.forEach((item) => emit('audio-uploaded', item.rawUrl))
     emit('upload-progress', 100)
-    toast.add({ title: '成功', description: '录音上传成功', color: 'green' })
+    toast.add({ title: '成功', description: '录音上传成功', color: 'success' })
     clearPreparedRecording()
     showMenu.value = false
   } catch (error: any) {
-    toast.add({ title: '错误', description: error?.message || '录音上传失败', color: 'red' })
+    toast.add({ title: '错误', description: error?.message || '录音上传失败', color: 'error' })
   } finally {
     isProcessing.value = false
     setTimeout(() => emit('upload-progress', 0), 400)

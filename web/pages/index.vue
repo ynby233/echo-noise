@@ -29,12 +29,12 @@ editor, search, feed, notification and comment features mount only on demand. --
             <div class="profile-desc">{{ profileDesc }}</div>
             <div v-if="!isOnline" class="auth-actions">
               <span class="auth-tooltip nw-tooltip-anchor" data-tooltip="登录">
-                <UButton variant="ghost" color="blue" class="auth-btn" aria-label="登录" @click="authMode='login'; showAuthModal=true">
+                <UButton variant="ghost" color="info" class="auth-btn" aria-label="登录" @click="authMode='login'; showAuthModal=true">
                   <UIcon name="i-heroicons-arrow-right-end-on-rectangle" class="w-5 h-5" />
                 </UButton>
               </span>
               <span class="auth-tooltip nw-tooltip-anchor" data-tooltip="注册">
-                <UButton variant="ghost" color="orange" class="auth-btn" aria-label="注册" @click="switchToRegister(); showAuthModal=true">
+                <UButton variant="ghost" color="primary" class="auth-btn" aria-label="注册" @click="switchToRegister(); showAuthModal=true">
                   <UIcon name="i-heroicons-user-plus" class="w-5 h-5" />
                 </UButton>
               </span>
@@ -221,7 +221,7 @@ editor, search, feed, notification and comment features mount only on demand. --
             </div>
           </div>
           <div v-if="activeTab==='feed'" :class="['feed-page', { 'feed-page-wide': layoutState==='two' || (!isMobile && layoutState==='single') || isMasonry }]">
-            <UCard :class="['search-card', 'feed-shell-card', 'nw-content-panel-surface', 'mb-3', { 'is-dark': isDark }]" :ui="{ body: { padding: 'p-5 md:p-6' } }">
+            <UCard :class="['search-card', 'feed-shell-card', 'nw-content-panel-surface', 'mb-3', { 'is-dark': isDark }]" :ui="{ body: 'p-5 md:p-6' }">
               <div class="nw-content-panel-head">
                 <div class="nw-content-panel-heading">
                   <div class="nw-content-panel-title">{{ feedPageTitleText }}</div>
@@ -334,7 +334,7 @@ editor, search, feed, notification and comment features mount only on demand. --
             </div>
           </div>
           <div v-else-if="activeTab==='comment'" class="comment-page">
-            <UCard class="search-card mb-3" :ui="{ body: { padding: 'p-5 md:p-6' } }">
+            <UCard class="search-card mb-3" :ui="{ body: 'p-5 md:p-6' }">
               <div class="card-title text-center mb-4 text-black dark:text-white">{{ frontendConfig.commentPageTitle || '留言' }}</div>
               <div v-if="(frontendConfig.commentPageDescription || '').trim() !== ''" class="section-subtitle comment-subtitle">{{ frontendConfig.commentPageDescription }}</div>
               <div class="max-w-3xl mx-auto comment-board-wrap">
@@ -344,7 +344,7 @@ editor, search, feed, notification and comment features mount only on demand. --
             </UCard>
           </div>
           <div v-else-if="activeTab==='notifications'" class="notification-page">
-            <UCard class="search-card mb-3" :ui="{ body: { padding: 'p-5 md:p-6' } }">
+            <UCard class="search-card mb-3" :ui="{ body: 'p-5 md:p-6' }">
               <UserNotificationCenter
                 ref="notificationCenter"
                 :site-config="frontendConfig"
@@ -360,7 +360,7 @@ editor, search, feed, notification and comment features mount only on demand. --
             </UCard>
           </div>
           <div v-else-if="activeTab==='announcements'" class="announcement-page">
-            <UCard class="search-card mb-3" :ui="{ body: { padding: 'p-5 md:p-6' } }">
+            <UCard class="search-card mb-3" :ui="{ body: 'p-5 md:p-6' }">
               <AnnouncementCenter
                 ref="announcementCenter"
                 :site-config="frontendConfig"
@@ -369,7 +369,7 @@ editor, search, feed, notification and comment features mount only on demand. --
             </UCard>
           </div>
           <div v-else-if="activeTab==='about'" class="about-page">
-            <UCard class="search-card mb-3" :ui="{ body: { padding: 'p-6' } }">
+            <UCard class="search-card mb-3" :ui="{ body: 'p-6' }">
               <div class="card-title text-center text-black dark:text-white">{{ frontendConfig.aboutPageTitle || '关于本站' }}</div>
               <div v-if="(frontendConfig.aboutPageDescription || '').trim() !== ''" class="section-subtitle">{{ frontendConfig.aboutPageDescription }}</div>
               <div class="mx-auto w-full max-w-3xl px-4 sm:px-6">
@@ -473,110 +473,114 @@ editor, search, feed, notification and comment features mount only on demand. --
     @open-announcements="openAnnouncementCenter"
     @open-admin="openAdmin"
   />
-  <UModal v-model="showAuthModal" :ui="{ width: 'sm:max-w-md', container: 'items-center', base: 'backdrop-blur-sm', background: 'bg-transparent dark:bg-transparent', shadow: 'shadow-none', rounded: 'rounded-none' }">
-    <UCard class="nw-modal-card" :ui="{ rounded: 'rounded-none', ring: 'ring-0', shadow: 'shadow-none' }">
-      <template #header>
-        <div class="flex justify-between items-center">
-          <h3 class="text-xl font-semibold">{{ authMode === 'login' ? '欢迎回来' : '创建账户' }}</h3>
-          <div class="flex items-center gap-2">
-            <UButton v-if="authMode==='login'" variant="link" color="orange" @click="switchToRegister">去注册</UButton>
-            <UButton v-else variant="link" color="orange" @click="switchToLogin">去登录</UButton>
-            <UButton icon="i-mdi-close" variant="ghost" color="gray" @click="closeAuthModal" />
-          </div>
-        </div>
-      </template>
-      <div class="space-y-3">
-        <div v-if="authMode==='login'">
-          <UForm :state="loginForm" @submit.prevent="onLoginSubmit">
-            <div class="space-y-3">
-              <UInput v-model="loginForm.username" color="orange" placeholder="用户名" />
-              <UInput
-                ref="loginPasswordInput"
-                v-model="loginForm.password"
-                :type="showLoginPassword ? 'text' : 'password'"
-                placeholder="密码"
-                color="orange"
-                autocomplete="current-password"
-                autocorrect="off"
-                autocapitalize="off"
-                spellcheck="false"
-                :ui="{ icon: { trailing: { pointer: 'pointer-events-auto' } } }"
-                @focus="syncLoginPasswordInput"
-                @input="syncLoginPasswordInput"
-              >
-                <template #trailing>
-                  <UButton
-                    :icon="showLoginPassword ? 'i-heroicons-eye' : 'i-heroicons-eye-slash'"
-                    variant="ghost"
-                    color="gray"
-                    type="button"
-                    @mousedown.prevent
-                    @click.stop="toggleLoginPasswordVisibility"
-                    :ui="{ rounded: 'rounded-full' }"
-                  />
-                </template>
-              </UInput>
-              <UButton class="w-full" :loading="loginSubmitting" :disabled="loginSubmitting" type="submit" color="orange">登录</UButton>
+  <UModal v-model:open="showAuthModal" :title="authMode === 'login' ? '欢迎回来' : '创建账户'" :ui="{ content: 'sm:max-w-md backdrop-blur-sm bg-transparent shadow-none ring-0 rounded-none' }">
+    <template #content>
+      <UCard class="nw-modal-card" :ui="{ root: 'rounded-none ring-0 shadow-none' }">
+        <template #header>
+          <div class="flex justify-between items-center">
+            <h3 class="text-xl font-semibold">{{ authMode === 'login' ? '欢迎回来' : '创建账户' }}</h3>
+            <div class="flex items-center gap-2">
+              <UButton v-if="authMode==='login'" variant="link" color="primary" @click="switchToRegister">去注册</UButton>
+              <UButton v-else variant="link" color="primary" @click="switchToLogin">去登录</UButton>
+              <UButton icon="i-mdi-close" variant="ghost" color="neutral" aria-label="关闭" @click="closeAuthModal" />
             </div>
-          </UForm>
-          <div class="flex items-center justify-between text-sm mt-2">
-            <UButton variant="link" color="orange" @click="switchToRegister">账号注册</UButton>
-            <UButton variant="link" color="orange" @click="showForgot = true">忘记密码？</UButton>
           </div>
-          
-        </div>
-        <div v-else>
-          <UForm :state="registerForm" @submit.prevent="onRegisterSubmit">
-            <div class="space-y-3">
-              <UInput v-model="registerForm.username" color="orange" placeholder="用户名" />
-              <p class="text-xs text-gray-500">用户名 2-20 字符，支持大小写英文字母、中文、日文、数字和下划线。</p>
-              <UInput
-                ref="registerPasswordInput"
-                v-model="registerForm.password"
-                :type="showRegisterPassword ? 'text' : 'password'"
-                placeholder="密码"
-                color="orange"
-                autocomplete="new-password"
-                autocorrect="off"
-                autocapitalize="off"
-                spellcheck="false"
-                :ui="{ icon: { trailing: { pointer: 'pointer-events-auto' } } }"
-                @focus="syncRegisterPasswordInput"
-                @input="syncRegisterPasswordInput"
-              >
-                <template #trailing>
-                  <UButton
-                    :icon="showRegisterPassword ? 'i-heroicons-eye' : 'i-heroicons-eye-slash'"
-                    variant="ghost"
-                    color="gray"
-                    type="button"
-                    @mousedown.prevent
-                    @click.stop="toggleRegisterPasswordVisibility"
-                    :ui="{ rounded: 'rounded-full' }"
-                  />
-                </template>
-              </UInput>
-              <div class="flex items-center gap-2">
-                <UInput v-model="registerForm.captcha" color="orange" placeholder="验证码" />
-                <img :src="captchaSrc" @click="refreshCaptcha" class="h-10 w-24 rounded border cursor-pointer" alt="captcha" />
-                <UBadge :color="remaining>0 ? 'orange' : 'red'" variant="soft">{{ remaining>0 ? `有效 ${remaining}s` : '已过期' }}</UBadge>
+        </template>
+        <div class="space-y-3">
+          <div v-if="authMode==='login'">
+            <UForm :state="loginForm" @submit="onLoginSubmit">
+              <div class="space-y-3">
+                <UInput v-model="loginForm.username" color="primary" placeholder="用户名" />
+                <UInput
+                  ref="loginPasswordInput"
+                  v-model="loginForm.password"
+                  :type="showLoginPassword ? 'text' : 'password'"
+                  placeholder="密码"
+                  color="primary"
+                  autocomplete="current-password"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  :ui="{ trailing: 'pointer-events-auto' }"
+                  @focus="syncLoginPasswordInput"
+                  @input="syncLoginPasswordInput"
+                >
+                  <template #trailing>
+                    <UButton
+                      :icon="showLoginPassword ? 'i-heroicons-eye' : 'i-heroicons-eye-slash'"
+                      variant="ghost"
+                      color="neutral"
+                      type="button"
+                      @mousedown.prevent
+                      @click.stop="toggleLoginPasswordVisibility"
+                      class="rounded-full"
+                    />
+                  </template>
+                </UInput>
+                <UButton class="w-full" :loading="loginSubmitting" :disabled="loginSubmitting" type="submit" color="primary">登录</UButton>
               </div>
-              <UButton class="w-full" :loading="registerSubmitting" :disabled="remaining<=0 || registerSubmitting" type="submit" color="orange">{{ remaining>0 ? '注册' : '验证码已过期' }}</UButton>
+            </UForm>
+            <div class="flex items-center justify-between text-sm mt-2">
+              <UButton variant="link" color="primary" @click="switchToRegister">账号注册</UButton>
+              <UButton variant="link" color="primary" @click="showForgot = true">忘记密码？</UButton>
             </div>
-          </UForm>
-          
+
+          </div>
+          <div v-else>
+            <UForm :state="registerForm" @submit="onRegisterSubmit">
+              <div class="space-y-3">
+                <UInput v-model="registerForm.username" color="primary" placeholder="用户名" />
+                <p class="text-xs text-gray-500">用户名 2-20 字符，支持大小写英文字母、中文、日文、数字和下划线。</p>
+                <UInput
+                  ref="registerPasswordInput"
+                  v-model="registerForm.password"
+                  :type="showRegisterPassword ? 'text' : 'password'"
+                  placeholder="密码"
+                  color="primary"
+                  autocomplete="new-password"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  :ui="{ trailing: 'pointer-events-auto' }"
+                  @focus="syncRegisterPasswordInput"
+                  @input="syncRegisterPasswordInput"
+                >
+                  <template #trailing>
+                    <UButton
+                      :icon="showRegisterPassword ? 'i-heroicons-eye' : 'i-heroicons-eye-slash'"
+                      variant="ghost"
+                      color="neutral"
+                      type="button"
+                      @mousedown.prevent
+                      @click.stop="toggleRegisterPasswordVisibility"
+                      class="rounded-full"
+                    />
+                  </template>
+                </UInput>
+                <div class="flex items-center gap-2">
+                  <UInput class="min-w-0 flex-1" v-model="registerForm.captcha" color="primary" placeholder="验证码" />
+                  <img :src="captchaSrc" @click="refreshCaptcha" class="h-10 w-24 shrink-0 rounded border cursor-pointer" alt="captcha" />
+                  <UBadge class="shrink-0 whitespace-nowrap" :color="remaining>0 ? 'primary' : 'error'" variant="soft">{{ remaining>0 ? `有效 ${remaining}s` : '已过期' }}</UBadge>
+                </div>
+                <UButton class="w-full" :loading="registerSubmitting" :disabled="remaining<=0 || registerSubmitting" type="submit" color="primary">{{ remaining>0 ? '注册' : '验证码已过期' }}</UButton>
+              </div>
+            </UForm>
+
+          </div>
         </div>
-      </div>
-    </UCard>
+      </UCard>
+    </template>
   </UModal>
-  <UModal v-model="showForgot" :ui="{ container: 'items-center', base: 'backdrop-blur-sm', background: 'bg-transparent dark:bg-transparent', shadow: 'shadow-none', rounded: 'rounded-none' }">
-    <UCard class="nw-modal-card" :ui="{ rounded: 'rounded-none', ring: 'ring-0', shadow: 'shadow-none' }">
-      <div class="font-semibold mb-2">找回密码</div>
-      <p class="text-sm opacity-80 mb-4">请通过Vocechat联系管理员进行处理</p>
-      <div class="flex justify-end">
-        <UButton color="orange" @click="showForgot = false">知道了</UButton>
-      </div>
-    </UCard>
+  <UModal v-model:open="showForgot" title="找回密码" :ui="{ content: 'backdrop-blur-sm bg-transparent shadow-none ring-0 rounded-none' }">
+    <template #content>
+      <UCard class="nw-modal-card" :ui="{ root: 'rounded-none ring-0 shadow-none' }">
+        <div class="font-semibold mb-2">找回密码</div>
+        <p class="text-sm opacity-80 mb-4">请通过Vocechat联系管理员进行处理</p>
+        <div class="flex justify-end">
+          <UButton color="primary" @click="showForgot = false">知道了</UButton>
+        </div>
+      </UCard>
+    </template>
   </UModal>
   <div
     ref="scrollButtons"
@@ -839,7 +843,7 @@ const switchToRegister = async () => {
     const data = await res.json()
     const allowed = !!data?.data?.allowRegistration
     if (!allowed) {
-      useToast().add({ title: '提示', description: '站点已关闭用户注册', color: 'orange' })
+      useToast().add({ title: '提示', description: '站点已关闭用户注册', color: 'primary' })
       return
     }
   } catch {}
@@ -857,13 +861,13 @@ const onLoginSubmit = async () => {
   try {
     const ok = await useUserStore().login({ username: loginForm.username, password: loginForm.password })
     if (ok) {
-      useToast().add({ title: '登录成功', color: 'orange' })
+      useToast().add({ title: '登录成功', color: 'primary' })
       showAuthModal.value = false
       const redirect = (route.query.redirect as string) || '/status'
       router.push(redirect)
     }
   } catch {
-    useToast().add({ title: '登录失败', color: 'red' })
+    useToast().add({ title: '登录失败', color: 'error' })
   } finally { loginSubmitting.value = false }
 }
 const onRegisterSubmit = async () => {
@@ -877,10 +881,10 @@ const onRegisterSubmit = async () => {
     const res = await fetch(`${baseApi}/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload) })
     const data = await res.json().catch(() => ({}))
     if (!res.ok || data.code !== 1) throw new Error(data?.msg || '注册失败')
-    useToast().add({ title: '申请已提交', description: '请等待管理员审核后再登录', color: 'orange' })
+    useToast().add({ title: '申请已提交', description: '请等待管理员审核后再登录', color: 'primary' })
     authMode.value = 'login'
   } catch (e: any) {
-    useToast().add({ title: '注册失败', description: e.message || '请稍后重试', color: 'red' })
+    useToast().add({ title: '注册失败', description: e.message || '请稍后重试', color: 'error' })
     refreshCaptcha()
   } finally { registerSubmitting.value = false }
 }
@@ -2181,7 +2185,7 @@ const playNoteMusicFromRoute = async () => {
   delete query.noteMusicMessage
   await router.replace({ path: route.path, query, hash: route.hash })
   try { await playNoteMusic({ trackID, messageID }) }
-  catch (error) { useToast().add({ title: error instanceof Error ? error.message : '音乐暂时无法播放', color: 'red' }) }
+  catch (error) { useToast().add({ title: error instanceof Error ? error.message : '音乐暂时无法播放', color: 'error' }) }
 }
 watch(() => [route.query.noteMusic, route.query.noteMusicMessage], () => { void playNoteMusicFromRoute() })
 
@@ -2497,10 +2501,10 @@ const getIconName = (item: any) => {
   if (host.includes('linkedin.com')) return 'i-mdi-linkedin'
   if (host.includes('facebook.com')) return 'i-mdi-facebook'
   if (host.includes('instagram.com')) return 'i-mdi-instagram'
-  if (host.includes('bilibili.com')) return 'i-mdi-bilibili'
-  if (host.includes('zhihu.com')) return 'i-mdi-zhihu'
+  if (host.includes('bilibili.com')) return 'i-mdi-television-play'
+  if (host.includes('zhihu.com')) return 'i-mdi-forum-outline'
   if (host.includes('medium.com')) return 'i-mdi-medium'
-  if (host.includes('tiktok.com') || host.includes('douyin.com')) return 'i-mdi-tiktok'
+  if (host.includes('tiktok.com') || host.includes('douyin.com')) return 'i-mdi-music-note'
   if (host.includes('weibo.com')) return 'i-mdi-sina-weibo'
   if (host.includes('wechat') || host.includes('weixin')) return 'i-mdi-wechat'
   if (host.includes('rss') || host.endsWith('/rss')) return 'i-mdi-rss'
@@ -3575,19 +3579,16 @@ white-space: nowrap;  /* 防止换行 */
 :global(html:not(.dark)) :where(.bg-gray-50, .bg-gray-100, .bg-gray-200, .bg-gray-300, .bg-slate-50, .bg-slate-100, .bg-slate-200) { background-color: var(--home-surface-light) !important; }
 :global(html:not(.dark)) :where(.border-gray-200, .border-gray-300, .border-slate-200) { border-color: var(--home-border-light) !important; }
 /* 日历卡片保持紧凑，其他侧栏卡片使用 Nuxt UI 默认内距 */
-.calendar-sidebar-card.no-padding-card :deep(.u-card-body),
-.calendar-sidebar-card.no-padding-card :deep(.u-card__body) { padding: 0 !important; }
-.calendar-sidebar-card.no-padding-card :deep(.u-card-header),
-.calendar-sidebar-card.no-padding-card :deep(.u-card__header) { padding: 8px 12px !important; }
+.calendar-sidebar-card.no-padding-card > [data-slot="header"] { padding: 8px 12px !important; }
 /* Match the visual edge gap measured from the latest-gallery title reference. */
-.left-col > .left-widget-profile-card > div[class*="px-4"][class*="py-5"] { padding: 14px 0 12px !important; }
-.left-col > .left-widget-stats-card > div[class*="px-4"][class*="py-5"] { padding-top: 22px !important; padding-bottom: 21px !important; }
-.left-col > .left-widget-social-card > div[class*="px-4"][class*="py-5"] { padding-top: 16px !important; padding-bottom: 16px !important; }
-.left-col > .left-widget-pager-card > div[class*="px-4"][class*="py-5"] { padding: 12px 10px !important; }
-.left-col > .left-widget-clock-card > div[class*="px-4"][class*="py-5"] { padding-top: 12px !important; padding-bottom: 12px !important; }
-.left-col > .left-widget-life-card > div[class*="px-4"][class*="py-5"] { padding-top: 23px !important; padding-bottom: 21px !important; }
-.left-col > .left-widget-promo-card > div[class*="px-4"][class*="py-5"] { padding: 6px 14px !important; }
-.left-col > .left-widget-hitokoto-card > div[class*="px-4"][class*="py-5"] { padding-top: 12px !important; padding-bottom: 12px !important; }
+.left-col > .left-widget-profile-card > [data-slot="body"] { padding: 14px 0 12px !important; }
+.left-col > .left-widget-stats-card > [data-slot="body"] { padding-top: 22px !important; padding-bottom: 21px !important; }
+.left-col > .left-widget-social-card > [data-slot="body"] { padding-top: 16px !important; padding-bottom: 16px !important; }
+.left-col > .left-widget-pager-card > [data-slot="body"] { padding: 12px 10px !important; }
+.left-col > .left-widget-clock-card > [data-slot="body"] { padding-top: 12px !important; padding-bottom: 12px !important; }
+.left-col > .left-widget-life-card > [data-slot="body"] { padding-top: 23px !important; padding-bottom: 21px !important; }
+.left-col > .left-widget-promo-card > [data-slot="body"] { padding: 6px 14px !important; }
+.left-col > .left-widget-hitokoto-card > [data-slot="body"] { padding-top: 12px !important; padding-bottom: 12px !important; }
 html.dark .sidebar-card {
   background: linear-gradient(180deg, rgba(30, 41, 59, 0.48) 0%, rgba(15, 23, 42, 0.8) 100%);
   color: var(--home-text-dark);
@@ -3861,8 +3862,8 @@ html.dark .stats-login-prompt:hover { color: #93c5fd; }
 </style>
 <style>
 /* 推荐图集图片 box 效果与悬停动画 */
-.calendar-sidebar-card.no-padding-card > div[class*="px-4"][class*="py-5"] { padding: 0 !important; }
-.heatmap-sidebar-card.no-padding-card > div[class*="px-4"][class*="py-5"] { padding: 10px 24px !important; }
+.calendar-sidebar-card.no-padding-card > [data-slot="body"] { padding: 0 !important; }
+.heatmap-sidebar-card.no-padding-card > [data-slot="body"] { padding: 10px 24px !important; }
 .hot-tags-block, .image-gallery-block { padding: 0; }
 .image-gallery-block { container-type: inline-size; }
 .hot-tags-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; margin-bottom: 8px; }

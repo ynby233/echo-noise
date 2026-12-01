@@ -13,11 +13,12 @@
       <div class="admin-setting-block admin-profile-card admin-profile-card--avatar">
         <div class="admin-setting-heading">
           <div><div class="admin-setting-title" :class="theme.text">头像</div><p class="admin-setting-desc" :class="theme.mutedText">上传图片会进入裁剪流程，也可以直接填写远程链接。</p></div>
-          <img :src="avatarSrc" class="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-400/20" alt="avatar" @error="onAvatarImgError" />
+          <img v-if="shownAvatar" :src="shownAvatar" class="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-400/20" alt="avatar" @error="failedAvatars.add(shownAvatar)" />
+          <UIcon v-else name="i-heroicons-user-circle" class="size-12 rounded-full text-muted" aria-label="默认头像" />
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <UButton size="sm" color="primary" variant="soft" class="admin-action" @click.stop="chooseAvatar">上传头像</UButton>
-          <UButton size="sm" color="orange" variant="soft" class="admin-action" :loading="avatarApplyingDefault" @click.stop="useSiteDefaultAvatar">使用站点默认头像</UButton>
+          <UButton size="sm" color="warning" variant="soft" class="admin-action" :loading="avatarApplyingDefault" @click.stop="useSiteDefaultAvatar">使用站点默认头像</UButton>
         </div>
         <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="onAvatarFileChange" />
         <div class="flex flex-col md:flex-row items-stretch gap-2 w-full"><UInput v-model="avatarLink" placeholder="头像链接（http 或 /api 开头）" class="admin-input flex-1" /><UButton size="sm" color="primary" class="admin-action" :loading="avatarUploadingLink" @click.stop="saveAvatarLink">保存链接</UButton></div>
@@ -41,7 +42,7 @@
         <div class="admin-password-grid">
           <div v-for="field in passwordFields" :key="field.key" class="w-full flex items-center gap-2">
             <UInput v-model="form[field.key]" :type="field.visible.value ? 'text' : 'password'" :placeholder="field.placeholder" class="admin-input flex-1" />
-            <UButton size="sm" class="admin-action" :icon="field.visible.value ? 'i-heroicons-eye' : 'i-heroicons-eye-slash'" color="gray" variant="soft" @click="field.visible.value = !field.visible.value">{{ field.visible.value ? '隐藏' : '显示' }}</UButton>
+            <UButton size="sm" class="admin-action" :icon="field.visible.value ? 'i-heroicons-eye' : 'i-heroicons-eye-slash'" color="neutral" variant="soft" @click="field.visible.value = !field.visible.value">{{ field.visible.value ? '隐藏' : '显示' }}</UButton>
           </div>
         </div>
       </div>
@@ -51,7 +52,7 @@
           <div><div class="admin-setting-title" :class="theme.text">API Token</div><p class="admin-setting-desc" :class="theme.mutedText">普通 API 凭据，供脚本等外部工具调用专用接口，权限与当前账号一致；重新生成后旧 Token 立即失效。MCP 请使用下方独立的 AI 专用凭据。</p></div>
           <div class="flex flex-wrap items-center justify-end gap-2"><UBadge color="primary" variant="soft" class="admin-badge">{{ userToken ? '已生成' : '未生成' }}</UBadge><UButton size="sm" color="primary" variant="soft" class="admin-action" :loading="regeneratingToken" @click="regenerateToken">重新生成</UButton></div>
         </div>
-        <div v-if="userToken" class="flex items-center gap-2 w-full flex-nowrap"><UInput v-model="userToken" :type="showToken ? 'text' : 'password'" readonly class="admin-input font-mono text-sm flex-1 min-w-0" /><UButton size="sm" class="admin-action" color="gray" variant="soft" @click="showToken = !showToken">{{ showToken ? '隐藏' : '显示' }}</UButton><UButton size="sm" class="admin-action" icon="i-heroicons-clipboard" color="gray" variant="soft" @click="copyToken">复制</UButton></div>
+        <div v-if="userToken" class="flex items-center gap-2 w-full flex-nowrap"><UInput v-model="userToken" :type="showToken ? 'text' : 'password'" readonly class="admin-input font-mono text-sm flex-1 min-w-0" /><UButton size="sm" class="admin-action" color="neutral" variant="soft" @click="showToken = !showToken">{{ showToken ? '隐藏' : '显示' }}</UButton><UButton size="sm" class="admin-action" icon="i-heroicons-clipboard" color="neutral" variant="soft" @click="copyToken">复制</UButton></div>
         <p v-else class="admin-setting-desc" :class="theme.mutedText">暂无 Token</p>
       </div>
       <AiCredentialsCard :theme="theme" />
@@ -107,6 +108,14 @@ const passwordFields = [
   { key: 'confirmPassword' as const, placeholder: '确认新密码', visible: showConfirmPassword },
 ]
 const avatarSrc = computed(() => avatarPreview.value || resolveManagedAttachmentURL(baseApi, String((userStore.user as any)?.avatar_url || '')) || siteDefaultAvatar.value)
+const failedAvatars = ref(new Set<string>())
+const shownAvatar = computed(() => {
+  const preferred = avatarSrc.value
+  if (preferred && preferred !== '/avatar.png' && !failedAvatars.value.has(preferred)) return preferred
+  const fallback = siteDefaultAvatar.value
+  return fallback && fallback !== '/avatar.png' && !failedAvatars.value.has(fallback) ? fallback : ''
+})
+watch(avatarSrc, () => { failedAvatars.value.clear() })
 const passwordStrength = computed(() => {
   const value = form.newPassword
   let score = 0
@@ -116,7 +125,7 @@ const passwordStrength = computed(() => {
   return Math.min(score, 3)
 })
 const passwordStrengthLabel = computed(() => passwordStrength.value <= 1 ? '弱' : (passwordStrength.value === 2 ? '中' : '强'))
-const passwordStrengthColor = computed(() => passwordStrength.value <= 1 ? 'red' : (passwordStrength.value === 2 ? 'orange' : 'green'))
+const passwordStrengthColor = computed(() => passwordStrength.value <= 1 ? 'error' : (passwordStrength.value === 2 ? 'warning' : 'success'))
 const canSavePassword = computed(() => !!form.oldPassword && !!form.newPassword && form.newPassword !== form.oldPassword && form.newPassword === form.confirmPassword && passwordStrength.value >= 2)
 
 watch(() => userStore.user, user => {
@@ -130,16 +139,16 @@ const updateUsername = async () => {
     const response = await putRequest<any>('user/update', { username: form.username, type: 'username' }, { credentials: 'include' })
     if (response?.code !== 1) throw new Error(response?.msg || '更新失败')
     await userStore.getUser()
-    toast.add({ title: '成功', description: response?.msg || '用户名已更新', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '更新失败', color: 'red' }) }
+    toast.add({ title: '成功', description: response?.msg || '用户名已更新', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '更新失败', color: 'error' }) }
 }
 const updateDescription = async () => {
   try {
     const response = await putRequest<any>('user/update', { description: form.description.trim() }, { credentials: 'include' })
     if (response?.code !== 1) throw new Error(response?.msg || '保存失败')
     await userStore.getUser()
-    toast.add({ title: '成功', description: '个性签名已更新', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '更新失败', color: 'red' }) }
+    toast.add({ title: '成功', description: '个性签名已更新', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '更新失败', color: 'error' }) }
 }
 const updateCommonTags = async () => {
   if (commonTagsSaving.value) return
@@ -159,8 +168,8 @@ const updateCommonTags = async () => {
     if (commonTagsDraftVersion === draftVersion) {
       commonTagsText.value = userStore.user.commonTags.join('\n')
     }
-    toast.add({ title: '成功', description: '常用标签已保存', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '保存失败', color: 'red' }) }
+    toast.add({ title: '成功', description: '常用标签已保存', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '保存失败', color: 'error' }) }
   finally { commonTagsSaving.value = false }
 }
 const updatePassword = async () => {
@@ -169,8 +178,8 @@ const updatePassword = async () => {
     const response = await putRequest<any>('user/change_password', { password: form.newPassword, oldPassword: form.oldPassword }, { credentials: 'include' })
     if (response?.code !== 1) throw new Error(response?.msg || '更新失败')
     form.oldPassword = ''; form.newPassword = ''; form.confirmPassword = ''
-    toast.add({ title: '成功', description: response?.msg || '密码已更新', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '更新失败', color: 'red' }) }
+    toast.add({ title: '成功', description: response?.msg || '密码已更新', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '更新失败', color: 'error' }) }
 }
 const chooseAvatar = () => avatarInput.value?.click()
 const releaseCropImage = () => {
@@ -197,8 +206,8 @@ const uploadAvatarFile = async (file: File) => {
     await userStore.getUser()
     avatarPreview.value = ''; cropperOpen.value = false; releaseCropImage()
     if (avatarInput.value) avatarInput.value.value = ''
-    toast.add({ title: '成功', description: '头像已更新', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '操作失败', color: 'red' }) }
+    toast.add({ title: '成功', description: '头像已更新', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '操作失败', color: 'error' }) }
   finally { avatarUploadingFile.value = false }
 }
 const uploadCroppedAvatar = async (blob: Blob) => uploadAvatarFile(new File([blob], 'avatar.webp', { type: blob.type || 'image/webp' }))
@@ -210,8 +219,8 @@ const saveAvatarLink = async () => {
     const response = await putRequest<any>('user/update', { avatar_url: value }, { credentials: 'include' })
     if (response?.code !== 1) throw new Error(response?.msg || '保存失败')
     await userStore.getUser(); avatarPreview.value = ''
-    toast.add({ title: '成功', description: '头像链接已保存', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '操作失败', color: 'red' }) }
+    toast.add({ title: '成功', description: '头像链接已保存', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '操作失败', color: 'error' }) }
   finally { avatarUploadingLink.value = false }
 }
 const useSiteDefaultAvatar = async () => {
@@ -220,11 +229,11 @@ const useSiteDefaultAvatar = async () => {
     const response = await putRequest<any>('user/update', { avatar_url: siteDefaultAvatar.value }, { credentials: 'include' })
     if (response?.code !== 1) throw new Error(response?.msg || '保存失败')
     await userStore.getUser(); avatarPreview.value = ''; avatarLink.value = ''
-    toast.add({ title: '成功', description: '已切换为站点默认头像', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || '操作失败', color: 'red' }) }
+    toast.add({ title: '成功', description: '已切换为站点默认头像', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || '操作失败', color: 'error' }) }
   finally { avatarApplyingDefault.value = false }
 }
-const onAvatarImgError = (event: Event) => { (event.target as HTMLImageElement).src = siteDefaultAvatar.value }
+
 const loadToken = async () => {
   const response = await fetch('/api/user/token', { credentials: 'include' })
   const body = await response.json().catch(() => ({}))
@@ -238,13 +247,13 @@ const regenerateToken = async () => {
     const body = await response.json().catch(() => ({}))
     if (!response.ok || body?.code !== 1 || !body.data?.token) throw new Error(body?.msg || 'Token 生成失败')
     userToken.value = body.data.token; showToken.value = false
-    toast.add({ title: '成功', description: body?.msg || 'Token 已更新', color: 'green' })
-  } catch (error: any) { toast.add({ title: '错误', description: error.message || 'Token 生成失败', color: 'red' }) }
+    toast.add({ title: '成功', description: body?.msg || 'Token 已更新', color: 'success' })
+  } catch (error: any) { toast.add({ title: '错误', description: error.message || 'Token 生成失败', color: 'error' }) }
   finally { regeneratingToken.value = false }
 }
 const copyToken = async () => {
-  try { await writeClipboardText(userToken.value); toast.add({ title: '成功', description: 'Token 已复制到剪贴板', color: 'green' }) }
-  catch { toast.add({ title: '错误', description: '复制失败', color: 'red' }) }
+  try { await writeClipboardText(userToken.value); toast.add({ title: '成功', description: 'Token 已复制到剪贴板', color: 'success' }) }
+  catch { toast.add({ title: '错误', description: '复制失败', color: 'error' }) }
 }
 onMounted(async () => {
   await Promise.allSettled([userStore.getUser(), loadToken(), fetch('/api/frontend/config', { credentials: 'include' }).then(async response => {

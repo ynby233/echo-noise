@@ -17,17 +17,11 @@
   --admin-accent: #165dff;
   --admin-accent-soft: rgba(22, 93, 255, 0.08);
   --admin-shadow: 0 1px 3px rgba(29, 33, 41, 0.05);
-  --color-primary-50: 239 246 255;
-  --color-primary-100: 219 234 254;
-  --color-primary-200: 191 219 254;
-  --color-primary-300: 147 197 253;
-  --color-primary-400: 96 165 250;
-  --color-primary-500: 22 93 255;
-  --color-primary-600: 20 80 220;
-  --color-primary-700: 29 78 216;
-  --color-primary-800: 30 64 175;
-  --color-primary-900: 30 58 138;
-  --color-primary-950: 23 37 84;
+  --ui-primary: var(--admin-accent);
+  --ui-bg: var(--admin-surface);
+  --ui-bg-elevated: var(--admin-subtle);
+  --ui-text: var(--admin-ink);
+  --ui-border: var(--admin-line);
   color: var(--admin-ink);
   font-family: inherit;
   font-size: 14px;
@@ -36,7 +30,7 @@
 
 .admin-root.admin-theme-dark,
 .dark .admin-dialog {
-  --admin-page: #17171a;
+  --admin-page: #11141a;
   --admin-surface: #23272e;
   --admin-subtle: #2a2f37;
   --admin-input-bg: #2a2f37;
@@ -80,8 +74,24 @@ body:has(.admin-root[data-admin-theme="plum"]) .admin-dialog {
   --admin-control-line: #8967b3;
 }
 
-.admin-root {
+.admin-root[data-admin-theme] {
   background: var(--admin-page);
+  color: var(--admin-ink);
+}
+
+.admin-root[data-admin-theme="dark"] {
+  color: #cbd5e1;
+}
+
+/* Keep solid admin actions legible across both palettes. Soft actions use the accent. */
+:is(.admin-root, .admin-dialog) .admin-action.bg-primary {
+  --ui-primary: #165dff;
+  --ui-text-inverted: white;
+}
+
+.admin-theme-dark .admin-topbar-surface .admin-action.bg-inverted {
+  --ui-bg-inverted: var(--admin-subtle);
+  --ui-text-inverted: var(--admin-ink);
 }
 
 .admin-root .admin-card {
@@ -403,30 +413,6 @@ body:has(.admin-root[data-admin-theme="plum"]) .admin-dialog {
   flex-shrink: 0;
 }
 
-/* Nuxt UI generates these color classes for both static and computed colors. */
-:is(.admin-root, .admin-dialog) .admin-action.bg-gray-50 {
-  background: var(--admin-subtle);
-  color: var(--admin-ink);
-}
-
-:is(.admin-root, .admin-dialog) .admin-action.bg-gray-50:hover:not(:disabled) {
-  background: var(--admin-line);
-}
-
-:is(.admin-root, .admin-dialog) .admin-action.bg-primary-50 {
-  background: var(--admin-accent-soft);
-  color: var(--admin-accent);
-}
-
-:is(.admin-root, .admin-dialog) .admin-action.bg-primary-500 {
-  background: #165dff;
-  color: #ffffff;
-}
-
-:is(.admin-root, .admin-dialog) .admin-action.bg-primary-500:hover:not(:disabled) {
-  background: #1450dc;
-}
-
 .admin-root .admin-action:focus-visible,
 .admin-dialog .admin-action:focus-visible,
 .admin-root button:focus-visible {
@@ -440,7 +426,7 @@ body:has(.admin-root[data-admin-theme="plum"]) .admin-dialog {
   max-width: 100%;
 }
 
-:is(.admin-root, .admin-dialog) :is(.admin-input input, .admin-select select, .admin-textarea textarea) {
+:is(.admin-root, .admin-dialog) :is(.admin-input input, button.admin-select, .admin-textarea textarea) {
   min-height: var(--admin-control-height);
   border: 1px solid var(--admin-control-line);
   border-radius: var(--admin-control-radius);
@@ -453,7 +439,7 @@ body:has(.admin-root[data-admin-theme="plum"]) .admin-dialog {
   box-shadow: none;
 }
 
-:is(.admin-root, .admin-dialog) :is(.admin-input input, .admin-select select) {
+:is(.admin-root, .admin-dialog) :is(.admin-input input, button.admin-select) {
   height: var(--admin-control-height);
 }
 
@@ -462,7 +448,7 @@ body:has(.admin-root[data-admin-theme="plum"]) .admin-dialog {
   resize: vertical;
 }
 
-:is(.admin-root, .admin-dialog) :is(.admin-input input, .admin-select select, .admin-textarea textarea):focus {
+:is(.admin-root, .admin-dialog) :is(.admin-input input, button.admin-select, .admin-textarea textarea):focus {
   outline: none;
   border-color: var(--admin-accent);
   box-shadow: 0 0 0 2px var(--admin-accent-soft);
@@ -473,7 +459,7 @@ body:has(.admin-root[data-admin-theme="plum"]) .admin-dialog {
   opacity: 0.8;
 }
 
-:is(.admin-root, .admin-dialog) :is(.admin-input input, .admin-select select, .admin-textarea textarea):disabled {
+:is(.admin-root, .admin-dialog) :is(.admin-input input, button.admin-select, .admin-textarea textarea):disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }

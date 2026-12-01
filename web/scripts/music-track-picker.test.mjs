@@ -4,6 +4,7 @@ import { createJiti } from 'jiti'
 import ts from 'typescript'
 import * as Vue from 'vue'
 import { compile } from '@vue/compiler-dom'
+import { parse } from '@vue/compiler-sfc'
 
 const jiti = createJiti(import.meta.url)
 const { parseMusicPickerPage } = await jiti.import('../utils/music-track-picker.ts')
@@ -39,7 +40,7 @@ function fixture() {
 
 // Render the real template into an in-memory host so node retention is observable.
 // Layout dimensions still require browser verification; this host does not simulate CSS.
-const template = source.match(/<template>([\s\S]*?)<\/template>/)[1]
+const template = parse(source).descriptor.template.content
 const render = new Function('Vue', compile(template, { mode: 'function', prefixIdentifiers: true }).code)(Vue)
 const node = type => ({ type, tagName: type.toUpperCase(), children: [], props: {}, parent: null, text: '', value: '', addEventListener() {}, removeEventListener() {} })
 const detach = child => {
@@ -65,7 +66,7 @@ const renderer = Vue.createRenderer({
 function mountPicker(current) {
   const root = node('root')
   const app = renderer.createApp({ setup: () => current.picker, render })
-  app.component('UModal', { inheritAttrs: false, setup: (_props, { slots }) => () => slots.default?.() })
+  app.component('UModal', { inheritAttrs: false, setup: (_props, { slots }) => () => slots.content?.() })
   app.component('UIcon', { render: () => null })
   app.mount(root)
   const find = predicate => {

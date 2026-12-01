@@ -22,7 +22,7 @@
             <p>最近部署检查：{{ time(executor?.checked_at) }} · {{ executor?.executor_version ? '已上报脚本版本' : '未上报脚本版本' }}</p>
             <p role="status">{{ capabilityText }}</p>
             <p v-if="instanceID" class="break-all">实例 ID：<code>{{ instanceID }}</code></p>
-            <div class="flex flex-wrap gap-2"><UButton size="sm" variant="soft" :disabled="!canPrepare" :loading="preparing" @click="prepareInstallation(null)">检查部署</UButton><UButton size="sm" variant="soft" :loading="configuring" :disabled="busy" @click="credential(false)">{{ executor ? '轮换凭据' : '创建凭据' }}</UButton><UButton v-if="executor" size="sm" color="red" variant="soft" :loading="configuring" @click="credential(true)">撤销凭据</UButton></div>
+            <div class="flex flex-wrap gap-2"><UButton size="sm" variant="soft" :disabled="!canPrepare" :loading="preparing" @click="prepareInstallation(null)">检查部署</UButton><UButton size="sm" variant="soft" :loading="configuring" :disabled="busy" @click="credential(false)">{{ executor ? '轮换凭据' : '创建凭据' }}</UButton><UButton v-if="executor" size="sm" color="error" variant="soft" :loading="configuring" @click="credential(true)">撤销凭据</UButton></div>
             <div v-if="token" class="space-y-2"><p>仅本次显示，请保存为宿主 0600 的独立文件，不放进命令参数、日志或截图。轮换后保留原任务使用的旧文件至结案。</p><textarea aria-label="一次性执行器凭据" readonly :value="token" rows="3" class="w-full rounded border p-2 font-mono text-xs bg-transparent" /><UButton size="xs" variant="soft" @click="token = ''">已保存，隐藏凭据</UButton></div>
             <details><summary class="cursor-pointer">首次配置与恢复指引</summary><ol class="list-decimal pl-5 mt-2 space-y-1" :class="theme.mutedText">
               <li>创建凭据，人工核对实例 ID；宿主管理员按部署指引登记 Docker/Compose、数据挂载和备份目录。</li>
@@ -61,7 +61,6 @@
 
 <script setup lang="ts">
 import { computed, inject, onActivated, onDeactivated, onMounted, onUnmounted, reactive, ref, toRefs, watch } from 'vue'
-import { useToast } from '#ui/composables/useToast'
 import { useAdminCapabilities } from '~/composables/useAdminCapabilities'
 import { useUserStore } from '~/store/user'
 import { getRequest, postRequest, putRequest, deleteRequest } from '~/utils/api'
@@ -116,7 +115,7 @@ const completePreparation = () => {
   const intent = pendingInstall.value
   clearPreparation()
   if (intent) void createTask(intent)
-  else toast.add({ title: '部署检查通过，具备安装条件', color: 'green' })
+  else toast.add({ title: '部署检查通过，具备安装条件', color: 'success' })
 }
 const settlePreparation = (data: any) => {
   const attempt = preparationAttempt.value
@@ -205,8 +204,8 @@ const checkChannels = async () => {
 }
 const setChannel = async (name: string) => {
   configuring.value = true
-  try { const body: any = await putRequest('updates/channel', { channel: name }, { credentials: 'include', silent: true }); if (body?.code !== 1) throw new Error(); follow.value = name; toast.add({ title: '跟随渠道已保存，当前安装保持不变', color: 'green' }) }
-  catch { toast.add({ title: '保存渠道失败', color: 'red' }) } finally { configuring.value = false }
+  try { const body: any = await putRequest('updates/channel', { channel: name }, { credentials: 'include', silent: true }); if (body?.code !== 1) throw new Error(); follow.value = name; toast.add({ title: '跟随渠道已保存，当前安装保持不变', color: 'success' }) }
+  catch { toast.add({ title: '保存渠道失败', color: 'error' }) } finally { configuring.value = false }
 }
 const credential = async (revoke: boolean) => {
   if ((revoke || executor.value) && !window.confirm(revoke ? '撤销立即阻止领取和回报，未结任务需宿主人工处理。确认撤销？' : '轮换后保留原任务使用的旧凭据文件直到结案。继续轮换？')) return
@@ -214,7 +213,7 @@ const credential = async (revoke: boolean) => {
   configuring.value = true; token.value = ''
   const owner = account.value
   try { const body: any = revoke ? await deleteRequest('updates/executor/credential', undefined, { credentials: 'include', silent: true }) : await postRequest('updates/executor/credential', { name: '宿主执行器' }, { credentials: 'include', silent: true }); if (disposed || owner !== account.value) return; if (body?.code !== 1) throw new Error(); if (!revoke) token.value = body.data.token; await checkChannels() }
-  catch { toast.add({ title: '凭据操作失败，请检查连接', color: 'red' }) } finally { configuring.value = false }
+  catch { toast.add({ title: '凭据操作失败，请检查连接', color: 'error' }) } finally { configuring.value = false }
 }
 const confirmInstall = (name: string) => {
   if (!canInstall(name)) return
@@ -248,7 +247,7 @@ const createTask = async (intent: PendingInstall) => {
   catch { if (validOwner(intent)) { uncertain.value = true; error.value = '任务创建结果尚未确认，请勿再次安装' } }
   finally { posting.value = false; if (validOwner(intent)) await refresh() }
 }
-const syncStatic = async () => { syncing.value = true; try { const body: any = await postRequest('version/static-sync', {}, { credentials: 'include', silent: true }); if (body?.code !== 1) throw new Error(); toast.add({ title: body.msg || '静态资源已同步', color: 'green' }) } catch { toast.add({ title: '静态资源同步失败', color: 'red' }) } finally { syncing.value = false } }
+const syncStatic = async () => { syncing.value = true; try { const body: any = await postRequest('version/static-sync', {}, { credentials: 'include', silent: true }); if (body?.code !== 1) throw new Error(); toast.add({ title: body.msg || '静态资源已同步', color: 'success' }) } catch { toast.add({ title: '静态资源同步失败', color: 'error' }) } finally { syncing.value = false } }
 watch(account, () => { ++generation; clearPreparation(); preparationError.value = ''; token.value = ''; guide.value = ''; selected.value = ''; task.value = null; channels.value = []; executor.value = null; installation.value.available = false; uncertain.value = false; previousTaskID = ''; rejection.value = ''; error.value = ''; Object.assign(installed, { version: '', revision: '', build_identity: '' }); instanceID.value = ''; void checkChannels(); void refresh() })
 onMounted(() => { void checkChannels(); void poll(); void getRequest<any>('version/runtime', undefined, { credentials: 'include', silent: true }).then(body => { if (!disposed && body?.code === 1) staticSync.value = !body.data?.isContainer }) })
 onActivated(() => { active.value = true; void poll() })

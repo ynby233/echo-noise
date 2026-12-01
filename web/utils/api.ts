@@ -33,7 +33,7 @@ const handleAuthExpired = (msg?: string, options?: { silent?: boolean }) => {
     userStore.clearUserStatus();
     const toast = useToast();
     if (!shouldSuppressToast(options)) {
-        toast.add({ title: '登录已过期', description: msg || '请重新登录', color: 'red', timeout: 2000 });
+        toast.add({ title: '登录已过期', description: msg || '请重新登录', color: 'error', duration: 2000 });
     }
     redirectToAuthGuide()
 }
@@ -74,7 +74,7 @@ const handleHttpStatusError = <T>(status: any, msg?: string, options?: { silent?
         const forbiddenMsg = msg || '当前账号没有权限执行此操作'
         if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('admin-capabilities-invalidated'))
         if (!shouldSuppressToast(options)) {
-            useToast().add({ title: '没有权限', description: forbiddenMsg, color: 'orange', timeout: 2000 })
+            useToast().add({ title: '没有权限', description: forbiddenMsg, color: 'warning', duration: 2000 })
         }
         return { code: 0, status: 403, msg: forbiddenMsg, data: null } as any as Response<T>
     }
@@ -117,7 +117,7 @@ export const postRequest = async <T>(url: string, body: object | FormData, optio
         if (handled) return handled
         const toast = useToast();
         if (!shouldSuppressToast(options)) {
-            toast.add({ title: '请求失败', description: serverMsg || '网络异常或服务器不可用', color: 'red', timeout: 2000 });
+            toast.add({ title: '请求失败', description: serverMsg || '网络异常或服务器不可用', color: 'error', duration: 2000 });
         }
         return { code: 0, status: Number(status || 0), msg: serverMsg, data: null } as any as Response<T>;
     }
@@ -151,7 +151,7 @@ export const getRequest = async <T>(url: string, params?: any, options?: { crede
         if (handled) return handled
         const toast = useToast();
         if (!shouldSuppressToast(options)) {
-            toast.add({ title: '请求失败', description: serverMsg || '网络异常或服务器不可用', color: 'red', timeout: 2000 });
+            toast.add({ title: '请求失败', description: serverMsg || '网络异常或服务器不可用', color: 'error', duration: 2000 });
         }
         return { code: 0, msg: serverMsg, data: null } as any as Response<T>;
     }
@@ -183,8 +183,8 @@ export const putRequest = async <T>(url: string, body?: object, options?: { cred
                     title: "请求失败",
                     description: response.msg,
                     icon: "i-fluent-error-circle-16-filled",
-                    color: "red",
-                    timeout: 2000,
+                    color: "error",
+                    duration: 2000,
                 });
             }
             // A caller handling its own error needs the server message intact.
@@ -200,7 +200,7 @@ export const putRequest = async <T>(url: string, body?: object, options?: { cred
         if (handled) return handled
         const toast = useToast();
         if (!shouldSuppressToast(options)) {
-            toast.add({ title: '请求失败', description: '网络异常或服务器不可用', color: 'red', timeout: 2000 });
+            toast.add({ title: '请求失败', description: '网络异常或服务器不可用', color: 'error', duration: 2000 });
         }
         return { code: 0, msg: serverMsg, data: null };
     }

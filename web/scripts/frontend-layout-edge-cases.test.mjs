@@ -20,7 +20,7 @@ const vditorEditor = readEditorSource()
 const messageEditDialog = read('components/index/MessageEditDialog.vue')
 const messageList = [read('components/index/MessageList.vue'), messageEditDialog, read('utils/message-list-media.ts'), read('utils/message-content-layout.ts'), read('utils/message-target-navigation.ts')].join('\n')
 const messageStore = read('store/message.ts')
-const notificationWidget = read('components/widgets/Notification.vue')
+const appConfig = read('app.config.ts')
 const notificationCenter = read('components/index/UserNotificationCenter.vue')
 const searchMode = read('components/index/Searchmode.vue')
 const authLogin = read('pages/auth/login.vue')
@@ -319,9 +319,7 @@ assert(
 )
 
 assert(
-  notificationWidget.includes('<UNotifications class="site-notifications" />') &&
-    notificationWidget.includes('.site-notifications') &&
-    notificationWidget.includes('z-index: 10080 !important;'),
+  /toaster:\s*\{\s*slots:\s*\{\s*viewport:\s*'z-\[10080\]'/.test(appConfig),
   'global notifications must render above expanded table overlays'
 )
 
@@ -391,7 +389,7 @@ assert(
 )
 
 assert(
-  homePage.includes('<UCard class="search-card mb-3" :ui="{ body: { padding: \'p-5 md:p-6\' } }">\n              <UserNotificationCenter') &&
+  homePage.includes('<UCard class="search-card mb-3" :ui="{ body: \'p-5 md:p-6\' }">\n              <UserNotificationCenter') &&
     notificationCenter.includes('notification-feed-panel notification-board-wrap') &&
     notificationCenter.includes('margin:0;') &&
     notificationCenter.includes('padding:0;') &&
@@ -470,15 +468,15 @@ assert(
 
 assert(
   searchMode.includes('class="nw-modal-card search-modal-card"') &&
-    searchMode.includes("background: 'bg-transparent dark:bg-transparent'") &&
-    searchMode.includes('color="orange"') &&
+    /content: '[^']*bg-transparent dark:bg-transparent/.test(searchMode) &&
+    searchMode.includes('color="primary"') &&
     searchMode.includes('class="search-input w-full"') &&
     searchMode.includes('class="search-modal-button nw-action-btn nw-action-btn--label"') &&
     !searchMode.includes('nw-action-btn--accent') &&
     searchMode.includes('.search-input :deep(input:focus)') &&
     searchMode.includes('rgba(249, 115, 22, .92)') &&
-    !searchMode.includes('<UButton variant="ghost" color="gray" @click="closeModal">取消</UButton>') &&
-    !searchMode.includes('<UButton color="orange" @click="handleSearch">搜索</UButton>'),
+    !searchMode.includes('<UButton variant="ghost" color="neutral" @click="closeModal">取消</UButton>') &&
+    !searchMode.includes('<UButton color="primary" @click="handleSearch">搜索</UButton>'),
   'site search modal must use orange input focus and shared general action-button templates for cancel/search'
 )
 
@@ -492,26 +490,26 @@ assert(
     !homePage.includes('class="search-card nw-modal-card"') &&
     authLogin.includes('class="nw-modal-card is-dark auth-page-card') &&
     authRegister.includes('class="nw-modal-card is-dark auth-page-card') &&
-    authLogin.includes("background: 'bg-transparent dark:bg-transparent'"),
+    /content: '[^']*bg-transparent dark:bg-transparent/.test(authLogin),
   'search, login, and register dialog cards must share the single solid modal shell without default modal corner artifacts'
 )
 
 assert(
-  homePage.includes('color="orange" placeholder="用户名"') &&
-    homePage.includes(':color="remaining>0 ? \'orange\' : \'red\'"') &&
-    homePage.includes('color="orange" @click="showForgot = false"') &&
-    authLogin.includes('color="orange" placeholder="请输入用户名或已绑定邮箱"') &&
-    authRegister.includes('color="orange" placeholder="请输入验证码"') &&
-    !homePage.includes("color: 'green'") &&
-    !authLogin.includes("color: 'green'") &&
-    !authRegister.includes("color: 'green'"),
-  'auth and forgot-password dialogs must use orange controls instead of the green primary palette'
+  homePage.includes('color="primary" placeholder="用户名"') &&
+    homePage.includes(':color="remaining>0 ? \'primary\' : \'error\'"') &&
+    homePage.includes('color="primary" @click="showForgot = false"') &&
+    authLogin.includes('color="primary" placeholder="请输入用户名或已绑定邮箱"') &&
+    authRegister.includes('color="primary" placeholder="请输入验证码"') &&
+    !homePage.includes("color: 'success'") &&
+    !authLogin.includes("color: 'success'") &&
+    !authRegister.includes("color: 'success'"),
+  'auth and forgot-password dialogs must use the amber brand controls'
 )
 
 assert(
   homePage.includes('class="profile-badge profile-badge-user">{{ isLoggedIn ? \'用户\' : \'访客\' }}</span>') &&
     homePage.includes('.profile-badge-user {\n  background: rgb(59, 130, 246);') &&
-    homePage.includes('<UButton variant="ghost" color="blue" class="auth-btn" aria-label="登录"') &&
+    homePage.includes('<UButton variant="ghost" color="info" class="auth-btn" aria-label="登录"') &&
     homePage.includes('.stats-login-prompt:hover { color: #2563eb; }') &&
     homePage.includes('html.dark .stats-login-prompt { color: #60a5fa; }') &&
     !homePage.includes('.profile-badge-user {\n  background: rgb(99, 102, 241);') &&
@@ -562,7 +560,7 @@ assert(
     messageList.includes(":is=\"props.pageReady && hasActiveFilters ? resolveComponent('UCard') : 'div'\"") &&
     messageList.includes("import { resolveComponent } from 'vue'") &&
     messageList.includes("['search-card', 'search-results-panel', 'nw-content-panel-surface', 'mb-3', { 'is-dark': isContentDark }]") &&
-    messageList.includes("ui: { body: { padding: 'p-5 md:p-6' } }") &&
+    messageList.includes("ui: { body: 'p-5 md:p-6' }") &&
     messageList.includes("props.pageReady && hasActiveFilters ? 'search-results-list' : 'my-4'") &&
     messageList.includes('.search-results-list {') &&
     messageList.includes('width: calc(100% + 2rem + 2px);') &&

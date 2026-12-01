@@ -28,7 +28,7 @@ const userStore = useUserStore()
 
 const triggerVideoInput = () => {
   if (!userStore.isLogin) {
-    toast.add({ title: '提示', description: '请登录后操作', color: 'orange', timeout: 2000 })
+    toast.add({ title: '提示', description: '请登录后操作', color: 'warning', duration: 2000 })
     return
   }
   videoInput.value?.click()
@@ -39,7 +39,7 @@ const handleVideoChange = async (event: Event) => {
   const files = input.files ? Array.from(input.files) : []
 
   if (!files.length) {
-    toast.add({ title: '错误', description: '未选择视频', color: 'red' })
+    toast.add({ title: '错误', description: '未选择视频', color: 'error' })
     return
   }
 
@@ -53,9 +53,9 @@ const handleVideoChange = async (event: Event) => {
     })
     uploaded.forEach((item) => emit('video-uploaded', item.rawUrl))
     emit('upload-progress', 100)
-    toast.add({ title: '成功', description: uploaded.length > 1 ? `已上传 ${uploaded.length} 个视频` : '视频上传成功', color: 'green' })
+    toast.add({ title: '成功', description: uploaded.length > 1 ? `已上传 ${uploaded.length} 个视频` : '视频上传成功', color: 'success' })
   } catch (error: any) {
-    toast.add({ title: '错误', description: error.message || '视频上传失败', color: 'red' })
+    toast.add({ title: '错误', description: error.message || '视频上传失败', color: 'error' })
   } finally {
     setTimeout(() => emit('upload-progress', 0), 400)
     if (videoInput.value) videoInput.value.value = ''

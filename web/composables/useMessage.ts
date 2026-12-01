@@ -15,8 +15,8 @@ export const useMessage = () => {
                     title: "添加失败",
                     description: String(response?.msg),
                     icon: "i-fluent-error-circle-16-filled",
-                    color: "red",
-                    timeout: 2000,
+                    color: "error",
+                    duration: 2000,
                 });
                 return null;
             }
@@ -30,8 +30,8 @@ export const useMessage = () => {
                 title: "保存成功",
                 description: "消息已保存",
                 icon: "i-fluent-checkmark-starburst-16-filled",
-                color: "green",
-                timeout: 1000,
+                color: "success",
+                duration: 1000,
             })
 
             return response.data;
@@ -48,8 +48,8 @@ export const useMessage = () => {
                     title: "删除成功",
                     description: "笔记已删除",
                     icon: "i-fluent-checkmark-starburst-16-filled",
-                    color: "green",
-                    timeout: 1000,
+                    color: "success",
+                    duration: 1000,
                 });
                 return true;
             }
@@ -86,8 +86,8 @@ export const useMessage = () => {
                     title: "上传失败",
                     description: String(response?.msg),
                     icon: "i-fluent-error-circle-16-filled",
-                    color: "red",
-                    timeout: 2000,
+                    color: "error",
+                    duration: 2000,
                 });
                 return null;
             }

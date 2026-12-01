@@ -35,7 +35,7 @@
           </div>
           <div class="admin-vc-push-row" :class="theme.border">
             <div><div class="text-sm font-medium" :class="theme.text">接收 VoceChat 推送</div><p class="admin-setting-desc" :class="theme.mutedText">开启后，站内通知会同步推送到上方绑定的 VoceChat 账号。</p></div>
-            <div class="flex items-center gap-3 justify-end shrink-0"><UToggle v-model="form.voceChatNotificationEnabled" :disabled="!registeredVoceChatEmail" /><UButton size="sm" color="primary" class="admin-action" :disabled="!registeredVoceChatEmail" @click="updateVoceChatNotificationPreference">保存</UButton></div>
+            <div class="flex items-center gap-3 justify-end shrink-0"><USwitch v-model="form.voceChatNotificationEnabled" :disabled="!registeredVoceChatEmail" /><UButton size="sm" color="primary" class="admin-action" :disabled="!registeredVoceChatEmail" @click="updateVoceChatNotificationPreference">保存</UButton></div>
           </div>
         </div>
       </div>
@@ -71,10 +71,10 @@ const invoke = async (action: () => Promise<any>, success: string) => {
   try {
     const response = await action()
     if (response?.code !== 1) throw new Error(response?.msg || '操作失败')
-    toast.add({ title: '成功', description: success, color: 'green' })
+    toast.add({ title: '成功', description: success, color: 'success' })
     return response
   } catch (error: any) {
-    toast.add({ title: '错误', description: error.message || '操作失败', color: 'red' })
+    toast.add({ title: '错误', description: error.message || '操作失败', color: 'error' })
     return null
   }
 }
@@ -83,18 +83,18 @@ const sendBindEmailCode = () => invoke(() => {
   return postRequest<any>('user/email/bind', { email: form.email.trim() }, { credentials: 'include' })
 }, '验证码已发送')
 const verifyBindEmail = async () => {
-  if (!form.emailCode.trim()) { toast.add({ title: '错误', description: '请输入验证码', color: 'red' }); return }
+  if (!form.emailCode.trim()) { toast.add({ title: '错误', description: '请输入验证码', color: 'error' }); return }
   const response = await invoke(() => postRequest<any>('user/email/verify', { code: form.emailCode.trim() }, { credentials: 'include' }), '邮箱已绑定')
   if (response) { form.email = ''; form.emailCode = ''; await userStore.getUser() }
 }
 const sendChangeEmailCode = () => invoke(() => postRequest<any>('user/email/change/send_code', {}, { credentials: 'include' }), '验证码已发送到当前邮箱')
 const changeEmail = async () => {
-  if (!form.changeCode.trim() || !form.newEmail.trim()) { toast.add({ title: '错误', description: '请输入验证码与新邮箱', color: 'red' }); return }
+  if (!form.changeCode.trim() || !form.newEmail.trim()) { toast.add({ title: '错误', description: '请输入验证码与新邮箱', color: 'error' }); return }
   const response = await invoke(() => postRequest<any>('user/email/change', { code: form.changeCode.trim(), newEmail: form.newEmail.trim() }, { credentials: 'include' }), '已向新邮箱发送验证码，请在下方输入验证码完成更换')
   if (response) { awaitingNewEmailVerify.value = true; form.email = form.newEmail; form.emailCode = '' }
 }
 const confirmChangeEmail = async () => {
-  if (!form.emailCode.trim()) { toast.add({ title: '错误', description: '请输入新邮箱验证码', color: 'red' }); return }
+  if (!form.emailCode.trim()) { toast.add({ title: '错误', description: '请输入新邮箱验证码', color: 'error' }); return }
   const response = await invoke(() => postRequest<any>('user/email/verify', { code: form.emailCode.trim() }, { credentials: 'include' }), '邮箱已更换')
   if (response) {
     awaitingNewEmailVerify.value = false; form.changeCode = ''; form.newEmail = ''; form.email = ''; form.emailCode = ''

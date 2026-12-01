@@ -18,15 +18,8 @@ unless noted below.
   fix a case-sensitive node name comparison bug in the task list handler.
   This patch will be removed when vditor is replaced by TipTap in Phase 1.
 
-### @nuxt/ui 2.21.1 (temporary typecheck patch)
-
-- Source: https://github.com/nuxt/ui
-- License: MIT
-- `npm run typecheck` applies `web/scripts/patch-nuxt-ui-table.mjs` to remove
-  a TypeScript annotation from the JavaScript template expression in `Table.vue`.
-  Remove this patch when upgrading to Nuxt UI v4 in Phase 1.
-
 ## Code references
 
-No third-party code has been directly copied into this repository at this time.
-This file will be updated when any such code is introduced.
+The syntax colors in `web/assets/css/markdown-code.css` use the GitHub and
+GitHub Dark themes distributed with [highlight.js](https://github.com/highlightjs/highlight.js),
+licensed under BSD-3-Clause.

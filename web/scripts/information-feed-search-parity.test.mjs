@@ -17,7 +17,7 @@ const [home, feed, messages, status, sharedCss] = await Promise.all([
 
 assert.match(
   home,
-  /<UCard :class="\['search-card', 'feed-shell-card', 'nw-content-panel-surface', 'mb-3', \{ 'is-dark': isDark \}\]" :ui="\{ body: \{ padding: 'p-5 md:p-6' \} \}">/,
+  /<UCard :class="\['search-card', 'feed-shell-card', 'nw-content-panel-surface', 'mb-3', \{ 'is-dark': isDark \}\]" :ui="\{ body: 'p-5 md:p-6' \}">/,
   'information feed must use the same padded search-card panel surface',
 )
 assert.match(home, /class="nw-content-panel-title">\{\{ feedPageTitleText \}\}<\/div>/)
@@ -36,8 +36,8 @@ assert.match(
 )
 assert.match(home, /name="i-mdi-refresh" class="w-4 h-4" :class="\{ 'animate-spin': feedRefreshing \}"/)
 assert.match(home, /const feedRefreshing = ref\(false\)/)
-assert.match(home, /const isFeedLoading = computed\(\(\) => infoFeedList\.value\?\.sidebarPagerState\.loading === true\)/)
-assert.match(home, /const refreshInfoFeed = async \(\) => \{[\s\S]*?if \(feedRefreshing\.value \|\| isFeedLoading\.value\) return[\s\S]*?await infoFeedList\.value\?\.refreshFeed\(\)[\s\S]*?feedRefreshing\.value = false[\s\S]*?\}, 300\)/)
+assert.match(home, /const isFeedLoading = computed\(\(\) => infoFeedList\.value\?\.sidebarPagerState\?\.loading === true\)/)
+assert.match(home, /const refreshInfoFeed = async \(\) => \{[\s\S]*?if \(feedRefreshing\.value \|\| isFeedLoading\.value\) return[\s\S]*?await infoFeedList\.value\?\.refreshFeed\?\.\(\)[\s\S]*?feedRefreshing\.value = false[\s\S]*?\}, 300\)/)
 assert.match(feed, /refreshFeed: \(\) => loadFeed\(\{ force: true \}\)/)
 
 assert.match(home, /const text = raw \|\| '聚合综合内容信息源内容'/)

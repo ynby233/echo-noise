@@ -27,7 +27,7 @@ assert.match(controllers, /func UpdateGuestWidgetPreferences[\s\S]*?requirePrima
 assert.ok(statusPanel.indexOf('const userStore = useUserStore()') < statusPanel.indexOf('const adminNavGroups = computed'), 'user store must be initialized before navigation computed state is evaluated')
 assert.ok(statusPanel.indexOf('const isAdmin = computed') < statusPanel.indexOf('const adminNavGroups = computed'), 'admin role state must be initialized before navigation computed state is evaluated')
 assert.equal(statusPanel.includes('() => !!(frontendConfig as any).notifyEnabled'), false, 'loading viewer-resolved config must not trigger an implicit notifyEnabled write')
-assert.match(statusPanel, /<UToggle v-model="notifyEnabled" \/><UButton[^>]+@click="saveEnabled"/, 'notifyEnabled changes must use the explicit save action')
+assert.match(statusPanel, /<USwitch v-model="notifyEnabled" \/><UButton[^>]+@click="saveEnabled"/, 'notifyEnabled changes must use the explicit save action')
 assert.match(statusPanel, /\{ key: 'widgets', label: '小组件'/, 'all logged-in users must have the unified widget entry')
 assert.match(statusPanel, /我的小组件[\s\S]*?访客默认/, 'primary-admin UI must separate personal widgets from guest defaults')
 assert.match(statusPanel, /登录用户尚未明确设置的项目也会继承此配置/, 'guest-default help text must disclose the unset-field inheritance rule')

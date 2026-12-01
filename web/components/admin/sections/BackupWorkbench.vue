@@ -35,13 +35,13 @@
           <div class="backup-plan-footer"><div><p>手动与自动共同计数，新备份成功后清理旧文件。</p><p>上次：{{ formatTime(plan.lastRun) }} · 下次：{{ formatTime(plan.nextRun) }}</p></div><UButton class="admin-action" :loading="busy" @click="savePlan">保存计划</UButton></div>
         </section>
         <section v-if="allowed('history')" class="backup-history">
-          <div class="backup-section-header"><h3>备份记录 <span class="backup-count">{{ records.length }}</span></h3><UButton class="admin-action" size="sm" color="gray" @click="load">刷新</UButton></div>
+          <div class="backup-section-header"><h3>备份记录 <span class="backup-count">{{ records.length }}</span></h3><UButton class="admin-action" size="sm" color="neutral" @click="load">刷新</UButton></div>
           <p v-if="!records.length" class="backup-empty">暂无备份，生成后将在这里显示。</p>
           <div v-else class="backup-records">
             <div v-for="record in records" :key="record.id" class="backup-record">
               <div class="backup-record-details"><strong>{{ formatTime(record.createdAt) }}</strong><span>{{ record.trigger === 'scheduled' ? '自动' : record.trigger === 'discovered' ? (record.local ? '本地已有备份' : '云端已有备份') : '手动' }} · {{ backupRecordStatus(record.status) }} · {{ formatSize(record.size) }}</span><p v-if="record.error" role="alert" class="backup-record-error">{{ record.error }}</p></div>
               <div v-if="record.local || record.cloud" class="backup-record-actions">
-                <div v-for="source in recordSources(record)" :key="source" class="backup-source-actions"><span>{{ source === 'local' ? '本地' : '云端' }}</span><UButton v-if="allowed('download')" class="admin-action" size="sm" color="gray" @click="downloadRecord(record, source)">下载</UButton><UButton v-if="allowed('restore')" class="admin-action" size="sm" color="orange" variant="soft" @click="restoreRecord(record, source)">恢复</UButton></div>
+                <div v-for="source in recordSources(record)" :key="source" class="backup-source-actions"><span>{{ source === 'local' ? '本地' : '云端' }}</span><UButton v-if="allowed('download')" class="admin-action" size="sm" color="neutral" @click="downloadRecord(record, source)">下载</UButton><UButton v-if="allowed('restore')" class="admin-action" size="sm" color="warning" variant="soft" @click="restoreRecord(record, source)">恢复</UButton></div>
               </div>
             </div>
           </div>
@@ -57,7 +57,7 @@
               <p>包含：{{ inspection.components.join('、') || '以检查结果为准' }}</p>
               <p v-for="warning in inspection.warnings" :key="warning">{{ warning }}</p>
               <p v-if="inspection.fallbackRequired">云存储不可用；请选择本地并确认迁移。</p>
-              <div class="backup-import-actions"><UButton class="admin-action" color="gray" @click="clearUpload">取消</UButton><UButton class="admin-action" color="orange" :loading="busy" @click="restoreUpload">确认恢复此包</UButton></div>
+              <div class="backup-import-actions"><UButton class="admin-action" color="neutral" @click="clearUpload">取消</UButton><UButton class="admin-action" color="warning" :loading="busy" @click="restoreUpload">确认恢复此包</UButton></div>
             </div>
           </div>
         </details>

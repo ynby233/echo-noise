@@ -203,13 +203,13 @@ const editorSession = createEditorDomSession({
   root: () => editorContainer.value || null,
   toolbar: () => stickyToolbar.element(),
   onChange: value => emit('update:modelValue', value),
-  onPreviewError: () => toast.add({ title: '预览加载失败', description: '请再次点击附件重试。', color: 'red' }),
+  onPreviewError: () => toast.add({ title: '预览加载失败', description: '请再次点击附件重试。', color: 'error' }),
   playDraftMusic: async (request) => {
     try {
       if (!noteMusicPlayer || !can('music.manage')) throw new Error('没有音乐试听权限')
       await noteMusicPlayer(request)
     } catch (error) {
-      toast.add({ title: '试听失败', description: error instanceof Error ? error.message : '请稍后重试', color: 'red' })
+      toast.add({ title: '试听失败', description: error instanceof Error ? error.message : '请稍后重试', color: 'error' })
       throw error
     }
   },

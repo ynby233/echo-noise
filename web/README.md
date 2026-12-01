@@ -1,6 +1,6 @@
 # 说说笔记 Web
 
-本目录是 Nuxt 3 / Vue 前端，采用 CSR（`ssr: false`），生产使用静态产物，由 Go 服务托管。配置入口为 `nuxt.config.ts`，依赖版本以 `package-lock.json` 为准，容器构建使用 Node 22.14.0。命令在当前检出的 `web/` 目录执行。
+本目录是 Nuxt 4 / Vue 前端，使用 Nuxt UI v4 和 Tailwind CSS v4，采用 CSR（`ssr: false`）。Go 服务托管生产静态产物。配置入口为 `nuxt.config.ts`，依赖版本以 `package-lock.json` 为准，容器构建使用 Node 22.14.0。命令在当前检出的 `web/` 目录执行。
 
 ## 安装与开发
 
