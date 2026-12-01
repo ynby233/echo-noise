@@ -92,6 +92,8 @@ export default defineNuxtConfig({
     },
   },
   css: [
+    '~/assets/css/tokens.css',
+    '~/assets/css/tailwind.css',
     '@/assets/fonts/result.css',
     '@/assets/css/attachment-audio-player.css',
     '@/assets/css/attachment-failure.css',

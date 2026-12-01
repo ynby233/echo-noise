@@ -1,0 +1,74 @@
+/* ============================================================
+   Design Token System
+   所有颜色、尺寸、过渡值的单一来源。
+   tailwind.css / admin.css / 组件内联样式均从此文件取值，
+   禁止在组件内直接使用硬编码颜色字面量（如 #f97316）。
+   ============================================================ */
+
+:root {
+  /* --- 品牌色：琥珀，与危险色分离 --- */
+  --en-brand-400: #f59e0b;
+  --en-brand-500: #d97706;
+  --en-brand-600: #b45309;
+  --en-brand-50:  rgba(217, 119, 6, 0.08);
+  --en-brand-100: rgba(217, 119, 6, 0.14);
+
+  /* --- 危险色：独立于品牌色，用于删除/退出 --- */
+  --en-danger-400: #ef4444;
+  --en-danger-500: #dc2626;
+  --en-warn-500:   #ea580c;   /* 次级危险：移入回收站等 */
+
+  /* --- 确认色：用于发布/保存/恢复 --- */
+  --en-confirm-400: #3b82f6;
+  --en-confirm-500: #2563eb;
+
+  /* --- 中性色阶 --- */
+  --en-neutral-50:  #f8fafc;
+  --en-neutral-100: #f1f5f9;
+  --en-neutral-200: #e2e8f0;
+  --en-neutral-700: #334155;
+  --en-neutral-900: #0f172a;
+
+  /* --- 表面色三级层次 --- */
+  --en-surface-page:    #f8fafc;   /* 页面底色：轻灰 */
+  --en-surface-raised:  #ffffff;   /* 卡片：纯白 */
+  --en-surface-overlay: #f1f5f9;   /* 卡片内嵌分区：浅灰 */
+
+  /* --- 边框 --- */
+  --en-border-subtle:  rgba(0, 0, 0, 0.07);
+  --en-border-default: rgba(0, 0, 0, 0.11);
+
+  /* --- 统一圆角（前台 10/14px，后台 6/8px 双标准通过此处统一） --- */
+  --en-radius-xs:   4px;
+  --en-radius-sm:   6px;
+  --en-radius-md:  10px;
+  --en-radius-lg:  14px;
+  --en-radius-xl:  18px;
+  --en-radius-pill: 9999px;
+
+  /* --- 间距节奏（4px 基准） --- */
+  --en-space-1:  4px;
+  --en-space-2:  8px;
+  --en-space-3: 12px;
+  --en-space-4: 16px;
+  --en-space-5: 20px;
+  --en-space-6: 24px;
+
+  /* --- 过渡 --- */
+  --en-transition-fast: 120ms ease;
+  --en-transition-base: 180ms ease;
+  --en-transition-slow: 280ms cubic-bezier(.22, 1, .36, 1);
+
+  /* --- 字体（系统字体栈，阶段 2 确认后可替换） --- */
+  --en-font-sans: system-ui, -apple-system, 'PingFang SC',
+                  'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+}
+
+/* 深色模式覆盖：仅修改受主题影响的 token */
+html.dark {
+  --en-surface-page:    rgba(10, 18, 32, 0.74);
+  --en-surface-raised:  rgba(15, 24, 39, 0.72);
+  --en-surface-overlay: rgba(30, 41, 59, 0.56);
+  --en-border-subtle:   rgba(148, 163, 184, 0.18);
+  --en-border-default:  rgba(148, 163, 184, 0.26);
+}

@@ -85,6 +85,7 @@
     "test:pwa-push-error-surface": "node scripts/pwa-push-error-surface.test.mjs",
     "test:pwa-push-permission-refresh": "node scripts/pwa-push-permission-refresh.test.mjs",
     "test:expanded-table-attachment-inline-order": "node scripts/expanded-table-attachment-inline-order.test.mjs",
+    "typecheck": "node scripts/patch-nuxt-ui-table.mjs && nuxi typecheck",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
