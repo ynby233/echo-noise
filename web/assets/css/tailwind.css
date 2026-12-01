@@ -82,14 +82,8 @@ html.dark {
   [contenteditable="plaintext-only"] *,
   [role="textbox"],
   [role="textbox"] *,
-  .vditor-reset,
-  .vditor-reset *,
-  .vditor-ir__node,
-  .vditor-ir__node *,
-  .vditor-wysiwyg,
-  .vditor-wysiwyg *,
-  .vditor-sv,
-  .vditor-sv *
+  .markdown-preview,
+  .markdown-preview *
 ) {
   cursor: text;
 }

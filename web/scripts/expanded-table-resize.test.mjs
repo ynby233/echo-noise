@@ -1,13 +1,10 @@
-import { readEditorSource } from './editor-source.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-const editorPath = fileURLToPath(new URL('../components/index/VditorEditor.vue', import.meta.url))
 const rendererPath = fileURLToPath(new URL('../components/index/MarkdownRenderer.vue', import.meta.url))
 const globalCssPath = fileURLToPath(new URL('../assets/css/tailwind.css', import.meta.url))
-const [editor, renderer, globalCss] = await Promise.all([
-  Promise.all([readFile(new URL('../utils/editor-table-resize.ts', import.meta.url), 'utf8'), readEditorSource()]).then(parts => parts.join('\n')),
+const [renderer, globalCss] = await Promise.all([
   Promise.all([readFile(rendererPath, 'utf8'), readFile(new URL('../utils/rendered-table-dialog.ts', import.meta.url), 'utf8')]).then(parts => parts.join('\n')),
   readFile(globalCssPath, 'utf8'),
 ])
@@ -21,7 +18,6 @@ const sourceBetween = (source, startMarker, endMarker) => {
 }
 
 for (const [name, source, prefix, bodyPrefix] of [
-  ['editor', editor, 'editor-table-expand', 'expanded-table'],
   ['published', renderer, 'rendered-table-expand', 'rendered-table'],
 ]) {
   assert.match(
@@ -83,62 +79,6 @@ assert.match(
 )
 
 assert.match(
-  editor,
-  /expandedTableActiveResize\.value\s*=\s*\{\s*type:\s*drag\.type,\s*index:\s*drag\.index\s*\}/,
-  'editor resize session must expose exactly one active row or column index to the template'
-)
-assert.match(
-  editor,
-  /'is-resizing':\s*expandedTableActiveResize\?\.type\s*===\s*'row'[\s\S]*?expandedTableActiveResize\.index\s*===\s*rowIndex[\s\S]*?'is-resizing':\s*expandedTableActiveResize\?\.type\s*===\s*'column'[\s\S]*?expandedTableActiveResize\.index\s*===\s*cellIndex/,
-  'editor must highlight every segment of only the active row or column line'
-)
-assert.match(
-  editor,
-  /startPointer:\s*event\.clientY[\s\S]*?startPointer:\s*event\.clientX/,
-  'editor drag math must start from the exact pointer-down coordinates'
-)
-assert.match(
-  sourceBetween(editor, 'const startExpandedTableRowResize', 'const startExpandedTableColumnResize'),
-  /startPointer:\s*event\.clientY[\s\S]*?startSize:\s*expandedTableRowHeight\(rowIndex\)/,
-  'editor row dragging must start from the exact pointer and authored track height without adding collapsed-border thickness twice'
-)
-assert.doesNotMatch(
-  editor,
-  /startBoundary/,
-  'editor drag sessions must not mix the pointer-down offset into later pointer displacement'
-)
-assert.doesNotMatch(
-  sourceBetween(editor, 'const startExpandedTableResize', 'const startExpandedTableRowResize'),
-  /onExpandedTableResizeMove\(event\)/,
-  'editor pointer-down must not resize before the first real pointer move'
-)
-const editorResizeMove = sourceBetween(editor, 'const onExpandedTableResizeMove', 'const startExpandedTableResize')
-assert.doesNotMatch(
-  editorResizeMove,
-  /Math\.ceil|scheduleMeasureExpandedTableAutoRowHeights/,
-  'editor pointer moves must preserve sub-pixel pointer geometry and defer content measurement until drag end'
-)
-assert.doesNotMatch(
-  editor,
-  /freezeExpandedTableResizeLayout|previousManualRowHeights|previousManualColumnWidths/,
-  'editor pointer-down must not rewrite unrelated tracks or create a whole-table freeze snapshot'
-)
-assert.match(
-  editor,
-  /resolveTableTrackResize\([\s\S]*?drag\.active\s*=\s*resolved\.active/,
-  'editor dragging must use the shared pointer-displacement resize contract'
-)
-assert.match(
-  editorResizeMove,
-  /applyTableTrackSize\(table,\s*'row',\s*drag\.index,\s*nextHeight\)[\s\S]*?applyTableTrackSize\(table,\s*'column',\s*drag\.index,\s*nextWidth\)/,
-  'editor pointer moves must synchronously update the real row or column track in the same event'
-)
-assert.match(
-  editorResizeMove,
-  /resolveTableTrailingScrollReserve\(drag\.startTrailingScrollReserve,\s*drag\.startSize,\s*nextHeight\)[\s\S]*?resolveTableTrailingScrollReserve\(drag\.startTrailingScrollReserve,\s*drag\.startSize,\s*nextWidth\)/,
-  'editor resizing must preserve trailing scroll range for both rows and columns'
-)
-assert.match(
   renderer,
   /dataset\.resizeIndex\s*=\s*String\(rowIndex\)[\s\S]*?dataset\.resizeIndex\s*=\s*String\(cellIndex\)/,
   'published resize handles must identify the row or column line they belong to'
@@ -197,7 +137,6 @@ assert.doesNotMatch(
 )
 
 for (const [name, source, keyframePrefix] of [
-  ['editor', editor, 'editorTableDialog'],
   ['published', renderer, 'renderedTableDialog'],
 ]) {
   const openAnimation = sourceBetween(source, `@keyframes ${keyframePrefix}In`, `@keyframes ${keyframePrefix}Out`)

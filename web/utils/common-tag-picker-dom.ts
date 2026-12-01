@@ -23,7 +23,10 @@ const isTextarea = (editor: CommonTagEditor): editor is HTMLTextAreaElement => e
 // the active #prefix so a tag can never consume text from a previous visual line.
 const textWithBreaks = (node: Node): string => {
   if (node.nodeType === 3) return node.textContent || ''
-  if (node.nodeType === 1 && (node as Element).tagName === 'BR') return '\n'
+  if (node.nodeType === 1) {
+    const element = node as Element
+    if (element.tagName === 'BR' || element.getAttribute('contenteditable') === 'false') return '\n'
+  }
   const text = Array.from(node.childNodes).map(textWithBreaks).join('')
   return node.nodeType === 1 && blockNames[(node as Element).tagName] ? `\n${text}` : text
 }
@@ -126,25 +129,14 @@ export const insertCommonTagText = (
     return true
   }
   const range = restoreCommonTagRange(selection)
-  if (!range) return false
+  if (!range || !insertText) return false
   editor.focus({ preventScroll: true })
   const domSelection = editor.ownerDocument.defaultView?.getSelection()
   if (!domSelection) return false
   domSelection.removeAllRanges()
   domSelection.addRange(range)
-  if (insertText) {
-    // Vditor owns rendering, history and model updates; never mutate its DOM here.
-    insertText(text)
-  } else {
-    range.deleteContents()
-    const node = editor.ownerDocument.createTextNode(text)
-    range.insertNode(node)
-    range.setStartAfter(node)
-    range.collapse(true)
-    domSelection.removeAllRanges()
-    domSelection.addRange(range)
-    editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }))
-  }
+  // The editor maps this DOM selection to a transaction, including undo history.
+  insertText(text)
   return true
 }
 

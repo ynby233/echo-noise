@@ -1,4 +1,3 @@
-import { readEditorSource } from './editor-source.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +15,6 @@ const assert = (condition, message) => {
 const appVue = read('app.vue')
 const addForm = read('components/index/AddForm.vue')
 const audioRecorder = read('components/index/AudioRecorder.vue')
-const vditorEditor = readEditorSource()
 const messageEditDialog = read('components/index/MessageEditDialog.vue')
 const messageList = [read('components/index/MessageList.vue'), messageEditDialog, read('utils/message-list-media.ts'), read('utils/message-content-layout.ts'), read('utils/message-target-navigation.ts')].join('\n')
 const messageStore = read('store/message.ts')
@@ -50,86 +48,13 @@ const prepareFancyboxVideoSlideBody = fancyboxVideoClose.slice(
   fancyboxVideoClose.indexOf('export const ensureFancyboxVideoThumbnail')
 )
 
-const splitRegressionMarkdownTableRowCells = (line) => String(line || '')
-  .trim()
-  .replace(/^\|/, '')
-  .replace(/\|$/, '')
-  .split('|')
-const regressionMarkdownTableRowCellCount = (line) => splitRegressionMarkdownTableRowCells(line).length
-const regressionCollapseMarkdownTableRowCells = (cells, expected) => {
-  if (cells.length < expected) return [...cells, ...Array.from({ length: expected - cells.length }, () => '')]
-  if (cells.length === expected) return cells
-  const overflow = cells.length - expected
-  return [cells.slice(0, overflow + 1).join('|'), ...cells.slice(overflow + 1)]
-}
-const regressionLooksLikeCompleteMarkdownTableRow = (line, expected) => {
-  const trimmed = String(line || '').trim()
-  return Boolean(trimmed && trimmed.startsWith('|') && regressionMarkdownTableRowCellCount(trimmed) >= expected)
-}
-const repairRegressionChineseTableBreaks = (stopAtCompleteRow) => {
-  const lines = [
-    '|   |   |   |',
-    '| --- | --- | --- |',
-    '|   | 一',
-    '二',
-    '三',
-    '四',
-    '五',
-    '六',
-    '七',
-    '八',
-    '九',
-    '十',
-    '|   |   |   |'
-  ]
-  const expected = regressionMarkdownTableRowCellCount(lines[0])
-  const rows = []
-  for (let index = 2; index < lines.length; index += 1) {
-    let merged = lines[index]
-    while (regressionMarkdownTableRowCellCount(merged) < expected && index + 1 < lines.length) {
-      const next = lines[index + 1]
-      if (stopAtCompleteRow && regressionLooksLikeCompleteMarkdownTableRow(next, expected)) break
-      merged = `${merged}<br />${String(next || '').trim()}`
-      index += 1
-    }
-    rows.push(regressionCollapseMarkdownTableRowCells(splitRegressionMarkdownTableRowCells(merged), expected))
-  }
-  return rows
-}
-const legacyChineseTableRows = repairRegressionChineseTableBreaks(false)
-const repairedChineseTableRows = repairRegressionChineseTableBreaks(true)
-
-assert(
-  legacyChineseTableRows[0][0].includes('一<br />二') &&
-    !repairedChineseTableRows[0][0].includes('一<br />二') &&
-    repairedChineseTableRows[0][1].includes('一<br />二<br />三<br />四<br />五<br />六<br />七<br />八<br />九<br />十') &&
-    repairedChineseTableRows[1].length === 3 &&
-    repairedChineseTableRows[1].every((cell) => cell.trim() === ''),
-  'markdown table repair must not merge Chinese multiline cell text into the first column when the next line is already a complete row'
-)
-
 const sourceSlice = (source, start, end) => {
   const from = source.indexOf(start)
   const to = source.indexOf(end, from)
   return from >= 0 && to > from ? source.slice(from, to) : ''
 }
-const vditorSafeValueBody = sourceSlice(vditorEditor, 'const getSafeOutgoingEditorValue', 'const emitEditorValue')
-const vditorTableBeforeInputBody = sourceSlice(vditorEditor, 'const handleEditorTableBeforeInput', 'const onEditorInput')
-const vditorInputBody = sourceSlice(vditorEditor, 'const onEditorInput', 'const onEditorFocusOut')
-const vditorPlainEnterBody = sourceSlice(vditorEditor, 'const onPlainTextEnterKeydown', 'const onEditorBeforeInput')
-const vditorCompositionEndBody = sourceSlice(vditorEditor, 'const onEditorCompositionEnd', 'const refreshAttachmentLinks')
-const vditorApplyTableSourceBody = sourceSlice(vditorEditor, 'const applyEditorTableCellSourceValue', 'const editorTableContentTextFromElement')
-const addFormReadSafeContentBody = sourceSlice(addForm, 'const readSafeEditorContent', 'const syncContentFromEditor')
-const vditorAdaptiveColumnWidthBody = sourceSlice(vditorEditor, 'const calculateAdaptiveTableColumnWidths', 'const normalizeAttachmentInfo')
 const renderedAdaptiveColumnWidthBody = sourceSlice(markdownRenderer, 'const adaptiveRenderedTableColumnWidths', 'const applyAdaptiveRenderedTableColumns')
 const renderedTableResizeHandlesBody = sourceSlice(markdownRenderer, 'const ensureRenderedTableResizeHandles', 'const openRenderedTableExpand')
-const trustedTableSourceIndex = vditorSafeValueBody.indexOf('trustedSource')
-const liveDomFallbackIndex = vditorSafeValueBody.indexOf('getEditorDomContentFallback')
-const addFormEditorValueIndex = addFormReadSafeContentBody.indexOf('vditorEditor.value?.getValue?.()')
-const addFormDomTableFallbackIndex = addFormReadSafeContentBody.indexOf('readEditorDomTableSafeContent()')
-const tableSourceSetValueIndex = vditorApplyTableSourceBody.indexOf('vditorInstance.setValue(result.value)')
-const tableSourceRestoreCellIndex = vditorApplyTableSourceBody.indexOf('getEditorTableCellAtPosition(position)')
-
 const regressionAdaptiveColumnWidths = (naturalWidths, availableWidth, minWidth = 48) => {
   const columnCount = naturalWidths.length
   const safeAvailable = Math.max(minWidth * columnCount, Math.floor(availableWidth || 0))
@@ -159,27 +84,16 @@ assert(
 )
 
 assert(
-  vditorAdaptiveColumnWidthBody.includes('natural.every((width) => width <= average)') &&
-    renderedAdaptiveColumnWidthBody.includes('natural.every((width) => width <= average)') &&
-    vditorAdaptiveColumnWidthBody.includes('safeAvailable - base * columnCount') &&
+  renderedAdaptiveColumnWidthBody.includes('natural.every((width) => width <= average)') &&
     renderedAdaptiveColumnWidthBody.includes('safeAvailable - base * columnCount') &&
-    vditorAdaptiveColumnWidthBody.includes('index < remainder ? 1 : 0') &&
     renderedAdaptiveColumnWidthBody.includes('index < remainder ? 1 : 0') &&
-    !vditorAdaptiveColumnWidthBody.includes('width <= average ?') &&
     !renderedAdaptiveColumnWidthBody.includes('width <= average ?'),
-  'editor and rendered expanded table column width algorithms must both implement the average-first distribution rule'
+  'rendered expanded table column widths must follow the average-first distribution rule'
 )
 
 assert(
-  vditorEditor.includes("table.replaceWith(document.createTextNode(markdown ? `\\n${markdown}\\n\\n` : ''))") &&
-    addForm.includes("node.replaceWith(document.createTextNode(markdown ? `\\n${markdown}\\n\\n` : ''))"),
-  'all table DOM fallback serializers must leave a blank line after markdown tables so following text is not parsed into the first column after publish'
-)
-
-assert(
-  vditorEditor.includes('.editor-table-expand-scroll {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 12px;\n  scrollbar-gutter: stable;') &&
-    markdownRenderer.includes('.rendered-table-expand-scroll {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 12px;\n  scrollbar-gutter: stable;'),
-  'editor and rendered expanded table scroll containers must reserve stable scrollbar gutter so vertical overflow does not shrink the table width'
+  markdownRenderer.includes('.rendered-table-expand-scroll {\n  min-width: 0;\n  min-height: 0;\n  overflow: auto;\n  padding: 12px;\n  scrollbar-gutter: stable;'),
+  'rendered expanded table scroll containers must reserve stable scrollbar gutter so vertical overflow does not shrink the table width'
 )
 
 const regressionHasRealOverflow = (scrollSize, clientSize, tolerance = 2) => scrollSize - clientSize > tolerance
@@ -193,39 +107,18 @@ assert(
 )
 
 assert(
-  vditorEditor.includes('const EXPANDED_TABLE_SCROLL_OVERFLOW_TOLERANCE = 2') &&
-    markdownRenderer.includes('const RENDERED_TABLE_SCROLL_OVERFLOW_TOLERANCE = 2') &&
-    vditorEditor.includes('scroll.scrollWidth - scroll.clientWidth > EXPANDED_TABLE_SCROLL_OVERFLOW_TOLERANCE') &&
-    vditorEditor.includes('scroll.scrollHeight - scroll.clientHeight > EXPANDED_TABLE_SCROLL_OVERFLOW_TOLERANCE') &&
+  markdownRenderer.includes('const RENDERED_TABLE_SCROLL_OVERFLOW_TOLERANCE = 2') &&
     markdownRenderer.includes('scroll.scrollWidth - scroll.clientWidth > RENDERED_TABLE_SCROLL_OVERFLOW_TOLERANCE') &&
     markdownRenderer.includes('scroll.scrollHeight - scroll.clientHeight > RENDERED_TABLE_SCROLL_OVERFLOW_TOLERANCE') &&
-    vditorEditor.includes("scroll.classList.toggle('has-real-horizontal-overflow', horizontalOverflow)") &&
-    vditorEditor.includes("scroll.classList.toggle('has-real-vertical-overflow', verticalOverflow)") &&
     markdownRenderer.includes("scroll.classList.toggle('has-real-horizontal-overflow', horizontalOverflow)") &&
     markdownRenderer.includes("scroll.classList.toggle('has-real-vertical-overflow', verticalOverflow)"),
-  'editor and rendered expanded table scrollbars must be controlled by real horizontal and vertical overflow detection'
+  'rendered expanded table scrollbars must be controlled by real horizontal and vertical overflow detection'
 )
 
 assert(
-  vditorEditor.includes('.editor-table-expand-scroll:not(.has-real-horizontal-overflow) {\n  overflow-x: hidden;\n}') &&
-    vditorEditor.includes('.editor-table-expand-scroll:not(.has-real-vertical-overflow) {\n  overflow-y: hidden;\n}') &&
-    markdownRenderer.includes('.rendered-table-expand-scroll:not(.has-real-horizontal-overflow) {\n  overflow-x: hidden;\n}') &&
+  markdownRenderer.includes('.rendered-table-expand-scroll:not(.has-real-horizontal-overflow) {\n  overflow-x: hidden;\n}') &&
     markdownRenderer.includes('.rendered-table-expand-scroll:not(.has-real-vertical-overflow) {\n  overflow-y: hidden;\n}'),
   'expanded table scroll containers must hide only the axis that does not have real overflow'
-)
-
-assert(
-  !vditorEditor.includes('v-if="rowIndex < expandedTableRows.length - 1"') &&
-    !vditorEditor.includes('v-if="cellIndex < row.length - 1"') &&
-    vditorEditor.includes('if (rowIndex < 0 || rowIndex >= expandedTableRows.value.length) return') &&
-    vditorEditor.includes('if (columnIndex < 0 || columnIndex >= expandedTableColumnWidths.value.length) return') &&
-    vditorEditor.includes('.editor-table-expand-row-resize-handle {\n  left: 0;\n  right: 0;\n  bottom: -0.5px;\n  height: 1px;') &&
-    vditorEditor.includes('.editor-table-expand-column-resize-handle {\n  top: 0;\n  right: -0.5px;\n  bottom: 0;\n  width: 1px;') &&
-    !vditorEditor.includes('.editor-table-expand-row-resize-handle.is-table-edge') &&
-    !vditorEditor.includes('.editor-table-expand-column-resize-handle.is-table-edge') &&
-    !vditorEditor.includes('rowIndex >= expandedTableRows.value.length - 1') &&
-    !vditorEditor.includes('columnIndex >= expandedTableColumnWidths.value.length - 1'),
-  'editor expanded table resizing must include the bottom and right borders with the same border-centered hit geometry'
 )
 
 assert(
@@ -249,112 +142,11 @@ assert(
   'published expanded table cells must use the same horizontal padding and width estimate baseline as the editor expanded table'
 )
 
-assert(
-  vditorEditor.includes('const commitEditorTableCellDomEdit = (cell: HTMLTableCellElement, options: { emit?: boolean; stabilize?: boolean } = {}) => {') &&
-    vditorEditor.includes('if (options.emit === false) return') &&
-    vditorInputBody.includes('commitEditorTableCellDomEdit(cell, {\n        emit: !editorTableCompositionActive,\n        stabilize: !editorTableCompositionActive,\n      })') &&
-    trustedTableSourceIndex >= 0 &&
-    liveDomFallbackIndex > trustedTableSourceIndex &&
-    !vditorSafeValueBody.includes("typeof sourceValue === 'string' && !needsDomFallback"),
-  'editor table IME sync must not emit transient composition DOM or let live DOM fallback override trusted table source'
-)
-
-assert(
-  vditorEditor.includes("const getEditorTableCellAtPosition = (position: Pick<PendingEditorTableCellSync, 'tableIndex' | 'rowIndex' | 'cellIndex'> | null) => {") &&
-    vditorApplyTableSourceBody.includes('options: { restoreCaret?: boolean } = {}') &&
-    tableSourceSetValueIndex >= 0 &&
-    tableSourceRestoreCellIndex > tableSourceSetValueIndex &&
-    vditorCompositionEndBody.includes('const sourcePosition = getEditorTableCellPosition(cell)') &&
-    vditorCompositionEndBody.includes('syncEditorTableCellDomToSource(cell, { restoreCaret: true })') &&
-    vditorCompositionEndBody.includes('getEditorTableCellAtPosition(sourcePosition)') &&
-    !vditorCompositionEndBody.includes('getEditorTableCellAtPosition(sourcePosition) || cell'),
-  'editor table IME compositionend must restore the caret into the rebuilt table cell after source setValue'
-)
-
-assert(
-  vditorTableBeforeInputBody.includes("const isLineBreakInput = inputType === 'insertLineBreak' || inputType === 'insertParagraph'") &&
-    vditorTableBeforeInputBody.includes('inputEvent.isComposing && !isLineBreakInput') &&
-    vditorTableBeforeInputBody.includes('shouldSuppressEditorTableCompositionCommitArtifact(cell, inputType, text)') &&
-    vditorTableBeforeInputBody.includes('if (isLineBreakInput) return false') &&
-    vditorPlainEnterBody.includes('!editorTableCompositionActive') &&
-    vditorPlainEnterBody.includes("event.code === 'Enter' || event.code === 'NumpadEnter'") &&
-    vditorPlainEnterBody.includes("event.key === ' ' || event.code === 'Space'") &&
-    vditorPlainEnterBody.includes("rememberEditorTableCompositionCommitKey(cell, 'Space')") &&
-    vditorPlainEnterBody.includes("rememberEditorTableCompositionCommitKey(cell, 'Enter')") &&
-    vditorPlainEnterBody.includes('!editorTableCompositionActive && cell && insertEditorTableCellLineBreak(event, cell)') &&
-    !vditorPlainEnterBody.includes('!event.isComposing') &&
-    vditorCompositionEndBody.includes('syncEditorTableCellDomToSource(cell, { restoreCaret: true })') &&
-    vditorCompositionEndBody.includes('scheduleRestoreEditorTableCompositionCaret()') &&
-    vditorCompositionEndBody.includes('stopEditorTableNativeEvent(event)') &&
-    vditorCompositionEndBody.includes('clearVditorCompositionLock()') &&
-    vditorPlainEnterBody.includes('stopEditorTablePropagation(event)') &&
-    vditorEditor.includes('const stopEditorTableNativeEvent = (event: Event) => {') &&
-    vditorEditor.includes('const clearVditorCompositionLock = () => {') &&
-    vditorEditor.includes("document.addEventListener('keydown', onPlainTextEnterKeydown, true)") &&
-    vditorEditor.includes("document.removeEventListener('keydown', onPlainTextEnterKeydown, true)") &&
-    vditorEditor.includes("root.addEventListener('compositionupdate', onEditorCompositionUpdate, true)") &&
-    vditorEditor.includes('let editorTableCompositionCommitKey: EditorTableCompositionCommitKey | null = null') &&
-    vditorEditor.includes("document.addEventListener('beforeinput', onEditorBeforeInput, true)") &&
-    vditorEditor.includes("document.removeEventListener('beforeinput', onEditorBeforeInput, true)") &&
-    vditorEditor.includes("const isSpaceArtifact = commitKey.key === 'Space'") &&
-    vditorEditor.includes("const isEnterArtifact = commitKey.key === 'Enter'") &&
-    !vditorEditor.includes('repairEditorTableImeFirstColumn') &&
-    !vditorEditor.includes('editorTableImeMultilineTarget') &&
-    !vditorEditor.includes('scheduleRepairEditorTableImeFirstColumnRuns'),
-  'editor table Enter handling must accept stale Windows IME isComposing flags after compositionend'
-)
-
-assert(
-  addFormEditorValueIndex >= 0 &&
-    addFormDomTableFallbackIndex > addFormEditorValueIndex,
-  'publish and draft sync must read the editor safe value before falling back to live table DOM'
-)
-
-assert(
-  !addForm.includes('preview-card') &&
-    !addForm.includes('Vditor.md2html') &&
-    !addForm.includes("from 'vditor'") &&
-    /watch\(\[MessageContent,\s*fullImageAttachments\],\s*\(\)\s*=>\s*\{[\s\S]+?scheduleDraftSave\(\)[\s\S]+?MessageContentHtml\.value\s*=\s*''[\s\S]+?\}\);/.test(addForm),
-  'composer editing must not show or compute the removed live preview card while attachments upload'
-)
+assert(!addForm.includes('preview-card'), 'the composer must not duplicate the note preview while uploading')
 
 assert(
   /toaster:\s*\{\s*slots:\s*\{\s*viewport:\s*'z-\[10080\]'/.test(appConfig),
   'global notifications must render above expanded table overlays'
-)
-
-const tableMarkerCss = vditorEditor.match(/\.vditor-container \.editor-table-attachment-marker \{[\s\S]*?\n\}/)?.[0] || ''
-const expandedCellEditorCss = vditorEditor.match(/^\.editor-table-expand-cell-editor \{[\s\S]*?\n\}/m)?.[0] || ''
-const expandedMarkerCss = vditorEditor.match(/^\.editor-table-expand-cell-editor \.editor-table-attachment-marker \{[\s\S]*?\n\}/m)?.[0] || ''
-
-assert(
-  tableMarkerCss.includes('display: inline;') &&
-    tableMarkerCss.includes('border: 0;') &&
-    tableMarkerCss.includes('background: transparent;') &&
-    tableMarkerCss.includes('text-decoration: underline;') &&
-    tableMarkerCss.includes('max-width: 100%;') &&
-    tableMarkerCss.includes('white-space: normal;') &&
-    tableMarkerCss.includes('overflow-wrap: anywhere;') &&
-    tableMarkerCss.includes('word-break: break-word;') &&
-    !tableMarkerCss.includes('inline-flex') &&
-    !tableMarkerCss.includes('rgba(37, 99, 235'),
-  'table-cell attachment markers must keep normal link styling while wrapping inside the cell'
-)
-
-assert(
-  expandedMarkerCss.includes('display: inline;') &&
-    expandedMarkerCss.includes('border: 0;') &&
-    expandedMarkerCss.includes('background: transparent;') &&
-    expandedMarkerCss.includes('text-decoration: underline;') &&
-    expandedMarkerCss.includes('vertical-align: baseline;') &&
-    expandedMarkerCss.includes('white-space: normal;') &&
-    expandedMarkerCss.includes('overflow-wrap: anywhere;') &&
-    !expandedMarkerCss.includes('inline-flex') &&
-    !expandedMarkerCss.includes('white-space: nowrap;') &&
-    !expandedMarkerCss.includes('rgba(249, 115, 22') &&
-    !vditorEditor.includes('.editor-table-expand-attachments') &&
-    !vditorEditor.includes('editor-table-expand-attachment-tag'),
-  'expanded-table attachment markers must stay inline in source order like the normal editor, never a separate stacked list'
 )
 
 assert(
@@ -662,8 +454,6 @@ assert(
     addForm.includes("const FULL_IMAGE_ATTACHMENTS_MARKER = '<!-- full-image-attachments -->'") &&
     addForm.includes('fullImageAttachments: !!fullImageAttachments.value') &&
     addForm.includes('content: buildPublishContent(MessageContent.value)') &&
-    addForm.includes('const applyImageGridHTML = (html: string, keepImagesFullSize = false) => {') &&
-    addForm.includes('.editor-preview :deep(.full-image-attachment img)') &&
     markdownRenderer.includes('const FULL_IMAGE_ATTACHMENTS_MARKER_RE = /<!--\\s*full-image-attachments\\s*-->\\s*/gi') &&
     markdownRenderer.includes('const keepImagesFullSize = hasFullImageAttachmentsMarker(markdown ?? \'\')') &&
     renderedMediaLayout.includes("wrapper.className = 'full-image-attachment'") &&
@@ -712,31 +502,6 @@ assert(
     markdownRenderer.includes('site-attachment-render--video') &&
     markdownRenderer.includes('site-attachment-paragraph') &&
     markdownRenderer.includes('site-attachment-image') &&
-    addForm.includes('replaceAttachmentMarkersForPreview') &&
-    addForm.includes('replaceFileAttachmentMarkersForPreview') &&
-    addForm.includes('const FILE_ATTACHMENT_LINK_REG = /\\[文件附件：([^\\]]+)\\]\\(([^)\\s]+)\\)/g') &&
-    addForm.includes('const ATTACHMENT_LINK_REG = /\\[(图片附件|视频附件|音频附件)：([^\\]]+)\\]\\(([^)\\s]+)\\)/g') &&
-    vditorEditor.includes('setupAttachmentPreview()') &&
-    vditorEditor.includes('editor-attachment-preview') &&
-    vditorEditor.includes('refreshAttachmentLinks') &&
-    vditorEditor.includes('editor-attachment-link') &&
-    vditorEditor.includes('openFileAttachment(info)') &&
-    vditorEditor.includes('文件附件') &&
-    vditorEditor.includes('attachmentInfoFromIrNode') &&
-    vditorEditor.includes('attachmentInfoFromIrLabel') &&
-    vditorEditor.includes("root.querySelectorAll<HTMLElement>('[data-type=\"a\"]')") &&
-    vditorEditor.includes("target.closest<HTMLElement>('.vditor-ir__link.editor-attachment-link')") &&
-    vditorEditor.includes("target.closest('a.editor-attachment-link')") &&
-    vditorEditor.includes('showAttachmentGallery(getAttachmentInfosByType(info.type), info, target)') &&
-    !vditorEditor.includes('buildVideoFancyboxHtml') &&
-    vditorEditor.includes('buildAttachmentPreviewHtml') &&
-    vditorEditor.includes('transform: (html: string) => editorSession.preview(html)') &&
-    vditorEditor.includes('preview: transformAttachmentPreviewHtml') &&
-    vditorEditor.includes('const showImageInProjectViewer = (info: EditorAttachmentInfo, triggerEl?: HTMLElement | null) => showAttachmentGallery([info], info, triggerEl)') &&
-    vditorEditor.includes('Fancybox.fromNodes') &&
-    vditorEditor.includes('getAttachmentImageFancyboxOptions') &&
-    vditorEditor.includes('getAttachmentVideoFancyboxOptions') &&
-    vditorEditor.includes('createMediaFancyboxOptions({ startIndex })') &&
     mediaFancybox.includes("left: ['infobar']") &&
     mediaFancybox.includes("right: ['iterateZoom', 'slideshow', 'fullscreen', 'thumbs', 'close']") &&
     mediaFancybox.includes("TOGGLE_THUMBS: '切换缩略图'") &&
@@ -756,402 +521,8 @@ assert(
     mediaFancybox.includes("mainClass: MEDIA_FANCYBOX_MAIN_CLASS") &&
     mediaFancybox.includes('Html = { videoAutoplay: false }') &&
     mediaFancybox.includes("Thumbs: {\n      autoStart: true,\n    }") &&
-    !vditorEditor.includes('getVideoThumbnailFallback') &&
-    vditorEditor.includes('normalizeMediaPreviewUrl') &&
-    vditorEditor.includes('const previewUrl = item.type === \'video\' ? normalizeMediaPreviewUrl(item.url) : item.url') &&
-    vditorEditor.includes('isImagePreviewSource') &&
-    vditorEditor.includes('getProjectThumbnailTargetSize') &&
-    vditorEditor.includes("document.querySelector('.recommend-grid a, .recommend-image-box')") &&
-    vditorEditor.includes('getPreviewProxyRect') &&
-    vditorEditor.includes('sourceRect.left + (sourceRect.width - size) / 2') &&
-    vditorEditor.includes('sourceRect.top + (sourceRect.height - size) / 2') &&
-    vditorEditor.includes('proxy.dataset.thumbSrc = proxyThumb') &&
-    !vditorEditor.includes('? getVideoThumbnailFallback()') &&
-    vditorEditor.includes('proxy.dataset.poster = proxyThumb') &&
     mediaFancybox.includes('shouldClose: composeHandlers(animateFancyboxHtml5VideoClose, on.shouldClose)') &&
     mediaFancybox.includes('close: composeHandlers(animateFancyboxHtml5VideoClose, on.close)') &&
-    !vditorEditor.includes('caption: item.name') &&
-    !vditorEditor.includes('autoStart: true') &&
-    !vditorEditor.includes('editor-attachment-image-fancybox') &&
-    !vditorEditor.includes('editor-attachment-video-fancybox') &&
-    !vditorEditor.includes("type: 'video'") &&
-    !vditorEditor.includes("backdropClick: 'close'") &&
-    !vditorEditor.includes('.site-media-fancybox .fancybox__toolbar') &&
-    vditorEditor.includes('width: min(300px, 100%);') &&
-    vditorEditor.includes('TABLE_SIZE_LIMIT = 10') &&
-    vditorEditor.includes('Array.from({ length: TABLE_SIZE_LIMIT * TABLE_SIZE_LIMIT }') &&
-    vditorEditor.includes("positionFloatingMenu(tableTrigger.value, tableMenuRef.value, tableMenuStyle, 272, 'above-align-left')") &&
-    vditorEditor.includes('width: 324px !important;') &&
-    vditorEditor.includes('min-width: 324px !important;') &&
-    vditorEditor.includes('grid-template-columns: repeat(10, 24px);') &&
-    vditorEditor.includes('width: 24px !important;') &&
-    !vditorEditor.includes('.vditor-reset table th {\n  background:') &&
-    !vditorEditor.includes('html.dark .vditor-reset table th { background:') &&
-    vditorEditor.includes('const tableRows = Array.from({ length: rowCount }') &&
-    vditorEditor.includes("join('\\n')}\\n\\n`") &&
-    !vditorEditor.includes('`列 ${index + 1}`') &&
-    vditorEditor.includes('getCurrentEditorTableCell') &&
-    vditorEditor.includes('normalizeTableCellInsertion') &&
-    vditorEditor.includes('insertValueIntoCurrentTableCell') &&
-    vditorEditor.includes('allowStoredFallback?: boolean') &&
-    vditorEditor.includes('if (!options.allowStoredFallback) return null') &&
-    vditorEditor.includes('prepareEditorAttachmentInsertionTarget') &&
-    vditorEditor.includes('consumePreparedEditorTableAttachmentCell') &&
-    vditorEditor.includes('const preparedAttachmentTarget = isAttachmentInsert ? consumePreparedEditorTableAttachmentCell() : null') &&
-    vditorEditor.includes('? (preparedAttachmentTarget?.cell || getCurrentEditorTableCell(undefined, { allowStoredFallback: false }))') &&
-    vditorEditor.includes('insertEditorValueFallback(vditorInstance, nextValue, hasAttachmentMarker(nextValue))') &&
-    vditorEditor.includes('if (hasAttachmentMarker(nextValue)) clearPreparedEditorAttachmentInsertionTarget()') &&
-    !vditorEditor.includes('const insertAttachmentSourceValue =') &&
-    !vditorEditor.includes('const shouldRestoreTableSelection = hasAttachmentMarker(text)') &&
-    !vditorEditor.includes('getCurrentEditorTableCell(undefined, { allowStoredFallback: shouldRestoreTableSelection })') &&
-    !vditorEditor.includes('if (!cell && restoreLastEditorSelection())') &&
-    vditorEditor.includes("range.insertNode(textNode)") &&
-    vditorEditor.includes("inputType: 'insertText'") &&
-    vditorEditor.includes('if (insertValueIntoCurrentTableCell(nextValue)) return') &&
-    vditorEditor.includes('enhanceEditorTables(root)') &&
-    vditorEditor.includes('deleteEditorTable(table, tableIndex)') &&
-    vditorEditor.includes('findMarkdownTableBlock') &&
-    vditorEditor.includes('getRenderedTableRows') &&
-    vditorEditor.includes('showTableDeleteButton') &&
-    vditorEditor.includes('tableDeleteButtonStyle') &&
-    vditorEditor.includes('const TABLE_DELETE_BUTTON_SIZE = 10') &&
-    vditorEditor.includes('getFixedCoordinateScale') &&
-    vditorEditor.includes('getFixedRect(table, scale)') &&
-    vditorEditor.includes("top: `${rect.top - deleteSize}px`") &&
-    vditorEditor.includes("left: `${rect.left - deleteSize}px`") &&
-    vditorEditor.includes('const visibleTop = Math.max(0, editorRect?.top ?? 0)') &&
-    vditorEditor.includes('return rect.top >= visibleTop && rect.left >= visibleLeft') &&
-    vditorEditor.includes('const TABLE_EXPAND_BUTTON_SIZE = TABLE_DELETE_BUTTON_SIZE') &&
-    vditorEditor.includes('tableExpandButtonStyle') &&
-    vditorEditor.includes("top: `${rect.top - expandSize}px`") &&
-    vditorEditor.includes("left: `${rect.left}px`") &&
-    vditorEditor.includes('editor-table-expand-button') &&
-    vditorEditor.includes('openHoveredTableExpand') &&
-    vditorEditor.includes('editor-table-expand-overlay') &&
-    vditorEditor.includes('syncExpandedTableToEditor') &&
-    vditorEditor.includes('editableRowsFromMarkdownBlock') &&
-    vditorEditor.includes("join('<br />')") &&
-    vditorEditor.includes('editorTableScrollPositions') &&
-    vditorEditor.includes('return `${block.kind}:${block.start}:${block.end}`') &&
-    vditorEditor.includes('table.dataset.editorTableSourceIndex') &&
-    vditorEditor.includes('return blocks.length === 1 ? blocks[0] : undefined') &&
-    vditorEditor.includes('const tableIndex = preferredIndex >= 0 ? preferredIndex : (table ? getEditorTables().indexOf(table) : -1)') &&
-    vditorEditor.includes('if (!block && index >= 0 && index < blocks.length && !usedBlocks.has(blocks[index])) block = blocks[index]') &&
-    vditorEditor.includes('const usedBlocks = new Set<EditorTableSourceBlock>()') &&
-    vditorEditor.includes('sameTableRows(comparableRowsFromTableBlock(candidate), renderedRows)') &&
-    vditorEditor.includes("block.lines.join('\\n').trim()") &&
-    vditorEditor.includes('normalizeEditableHtmlTable(table)') &&
-    vditorEditor.includes('replaceTableHeaderCells(table)') &&
-    vditorEditor.includes('editableRowsFromHtmlBlock') &&
-    vditorEditor.includes('serializeEditableHtmlTableBlock') &&
-    vditorEditor.includes('replaceAttachmentNodesWithSourceText(clone)') &&
-    vditorEditor.includes('attachmentInfoToMarkdownSource') &&
-    vditorEditor.includes('RAW_ATTACHMENT_ANCHOR_RE') &&
-    vditorEditor.includes('stripAttachmentMarkersFromEditorText') &&
-    !vditorEditor.includes('mergeExpandedCellEditorText') &&
-    vditorEditor.includes('editorTextLineToHtmlTableCellSource') &&
-    vditorEditor.includes('const expandedTableDirty = ref(false);') &&
-    vditorEditor.includes('const row = expandedTableRows.value[rowIndex]') &&
-    vditorEditor.includes('expandedTableDirty.value = true') &&
-    !vditorEditor.includes('const expandedTableCellAttachments') &&
-    !/const insertExpandedTableCellLineBreak[\s\S]*?syncExpandedTableToEditor\(\)[\s\S]*?const isMarkdownTableDivider/.test(vditorEditor) &&
-    vditorEditor.includes('if (expandedTableDirty.value && !syncExpandedTableToEditor())') &&
-    vditorEditor.includes('editableRowsFromRenderedTable') &&
-    vditorEditor.includes('htmlTableCellToEditorText(cell as HTMLTableCellElement)') &&
-    vditorEditor.includes('const rows = block ? mergeRenderedTableEdgeBreaks(editableRowsFromTableBlock(block), renderedRows) : renderedRows') &&
-    vditorEditor.includes('targetCell.innerHTML = editorTextToHtmlTableCellSource(text)') &&
-    vditorEditor.includes('class="editor-table-expand-cell-editor"') &&
-    vditorEditor.includes(':ref="(el) => registerExpandedTableCellEditor(el, rowIndex, cellIndex)"') &&
-    vditorEditor.includes("editor.innerHTML = expandedTableCellEditorHtml(rowIndex, cellIndex)") &&
-    vditorEditor.includes("const html = editorTextToDomTableCellHtml(value)") &&
-    vditorEditor.includes("row[cellIndex] = editorTableContentTextFromElement(editor)") &&
-    !vditorEditor.includes('expandedTableCellEditorText') &&
-    !vditorEditor.includes('<textarea') &&
-    vditorEditor.includes('@input="updateExpandedTableCellText(rowIndex, cellIndex, $event)"') &&
-    !vditorEditor.includes('v-model="expandedTableRows[rowIndex][cellIndex]"') &&
-    vditorEditor.includes('getTabTableBlocks') &&
-    vditorEditor.includes("kind: 'markdown' | 'html' | 'tab'") &&
-    vditorEditor.includes('parseEditableTabTableRow') &&
-    vditorEditor.includes('formatEditableTabTableRow') &&
-    vditorEditor.includes('formatEditableMarkdownTableRow') &&
-    vditorEditor.includes('formatMarkdownDividerLine') &&
-    vditorEditor.includes('serializeEditableTableBlock') &&
-    vditorEditor.includes("if (block.kind === 'html') return serializeEditableHtmlTableBlock(block, rows)") &&
-    vditorEditor.includes("if (block.kind === 'tab') return serializeEditableTabTableBlock(rows)") &&
-    vditorEditor.includes('return serializeEditableMarkdownTableBlock(block, rows)') &&
-    vditorEditor.includes('serializeEditableMarkdownTableBlock') &&
-    vditorEditor.includes('serializeEditableTabTableBlock') &&
-    !vditorEditor.includes('return serializeEditableRowsToHtmlTableBlock(normalizeExpandedTableRows(rows))') &&
-    !vditorEditor.includes('normalizeEditorTableSourceValue') &&
-    !vditorEditor.includes(".filter((block) => block.kind !== 'html')") &&
-    vditorEditor.includes('scheduleNormalizeEditorTableSource()') &&
-    vditorEditor.includes('syncExpandedTableDomToEditor') &&
-    vditorEditor.includes('expandedEditorTableElement') &&
-    vditorEditor.includes('if (!expandedEditorTableBlock) return syncExpandedTableDomToEditor()') &&
-    vditorEditor.includes('expandedTableEditable.value = !!block || !!table') &&
-    !vditorEditor.includes('expandedTableEditable.value = !!block\n') &&
-    !vditorEditor.includes('当前表格仅可预览') &&
-    vditorEditor.includes('rememberEditorTableScroll(table)') &&
-    vditorEditor.includes('restoreEditorTableScroll(table)') &&
-    vditorEditor.includes('@keydown.enter.exact="insertExpandedTableCellLineBreak(rowIndex, cellIndex, $event)"') &&
-    vditorEditor.includes(':is="\'td\'"') &&
-    vditorEditor.includes('activateExpandedTableCellMarker(marker)') &&
-    vditorEditor.includes('role="button"') &&
-    vditorEditor.includes('tabindex="0"') &&
-    vditorEditor.includes('@click="onExpandedTableCellMarkerClick"') &&
-    vditorEditor.includes('@keydown.space="onExpandedTableCellMarkerKeyActivate"') &&
-    vditorEditor.includes('showAttachmentGallery(expandedTableAttachmentsByType(attachment.type), attachment, target)') &&
-    !vditorEditor.includes('editor-table-expand-attachment-btn') &&
-    vditorEditor.includes('if (event.isComposing) return') &&
-    vditorEditor.includes('getCurrentEditorTableCell(event)') &&
-    vditorEditor.includes('const cell = getCurrentEditorTableCell(event)') &&
-    vditorEditor.includes('insertEditorTableCellLineBreak(event, cell)') &&
-    vditorEditor.includes('insertLineBreakIntoCellDom(cell)') &&
-    vditorEditor.includes('pendingEditorTableCellSync = { ...position, text: editorTableCellTextFromDom(cell) }') &&
-    vditorEditor.includes('pendingEditorTableCellSync') &&
-    vditorEditor.includes('flushPendingEditorTableCellSourceSyncIfMoved(getCurrentEditorTableCell())') &&
-    vditorEditor.includes('const handleEditorTableBeforeInput = (event: Event) =>') &&
-    vditorEditor.includes('if (handleEditorTableBeforeInput(event)) return') &&
-    vditorEditor.includes("inputEvent.isComposing && !isLineBreakInput") &&
-    vditorEditor.includes("event.key === ' ' || event.code === 'Space'") &&
-    !vditorEditor.includes("event.key === 'Process' || event.key === 'Unidentified'") &&
-    vditorEditor.includes("root.addEventListener('compositionstart', onEditorCompositionStart, true)") &&
-    vditorEditor.includes("root.removeEventListener('compositionend', onEditorCompositionEnd, true)") &&
-    vditorEditor.includes('let editorTableCompositionTarget: PendingEditorTableCellSync | null = null') &&
-    vditorEditor.includes('const rememberEditorTableCompositionCell = (cell: HTMLTableCellElement | null) =>') &&
-    vditorEditor.includes('const cleanupEditorTableCompositionDrift = (data = \'\') =>') &&
-    vditorEditor.includes('const compositionCell = getCurrentEditorTableCell(event)') &&
-    vditorEditor.includes('rememberEditorTableCompositionCell(compositionCell)') &&
-    vditorEditor.includes('cleanupEditorTableCompositionDrift(event.data || \'\')') &&
-    vditorEditor.includes('syncEditorTableCellDomToSource(cell, { restoreCaret: true })') &&
-    vditorEditor.includes('const duplicatedTargetLine = targetLines.includes(afterTrimmed)') &&
-    vditorEditor.includes('setEditorTableDomCellText(cell, before)') &&
-    vditorEditor.includes('cell.innerHTML = editorTextToDomTableCellHtml(value)') &&
-    vditorEditor.includes('editorTextToDomTableCellHtml') &&
-    vditorEditor.includes('const editorAttachmentInfoToTableMarkerHtml = (info: EditorAttachmentInfo) => {') &&
-    vditorEditor.includes("inputType === 'insertText'") &&
-    vditorEditor.includes('insertTextIntoCellDom(cell, text)') &&
-    !vditorEditor.includes('const handleEditorTableTextKeydown = (event: KeyboardEvent, cell: HTMLTableCellElement) =>') &&
-    !vditorEditor.includes('if (event.key.length !== 1) return false') &&
-    !vditorEditor.includes('if (cell && handleEditorTableTextKeydown(event, cell)) return') &&
-    vditorEditor.includes('getEditorTableCellFromNode(range.startContainer)') &&
-    vditorEditor.includes('getEditorTableCellFromNode(range.endContainer)') &&
-    vditorEditor.includes('clearEditorTableEmptyPlaceholder(cell)') &&
-    vditorEditor.includes('const emitEditorValue = (sourceValue?: string) =>') &&
-    vditorEditor.includes("root.addEventListener('beforeinput', onEditorBeforeInput, true)") &&
-    vditorEditor.includes("root.removeEventListener('beforeinput', onEditorBeforeInput, true)") &&
-    vditorEditor.includes('const onEditorInput = (event: Event) =>') &&
-    vditorEditor.includes('const emitSafeValue = () => emitEditorValue()') &&
-    vditorEditor.includes('scheduleTimeout(emitSafeValue, 0)') &&
-    vditorEditor.includes('commitEditorTableCellDomEdit(cell)') &&
-    vditorEditor.includes('if (cell)') &&
-    !vditorEditor.includes('if (!cell || !getEditorTableCellSourceTarget(cell)) return false') &&
-    !vditorEditor.includes('if (!getEditorTableCellSourceTarget(cell)) return false') &&
-    vditorEditor.includes('markEditorTableCellSourceDirty(cell)') &&
-    vditorEditor.includes('stopImmediatePropagation?.()') &&
-    vditorEditor.includes('const emitEditorValue = (sourceValue?: string) =>') &&
-    vditorEditor.includes("root.addEventListener('focusout', onEditorFocusOut, true)") &&
-    vditorEditor.includes('getEditorValueWithPendingTableSync()') &&
-    vditorEditor.includes('getEditorDomContentFallback()') &&
-    vditorEditor.includes('serializeEditorTableDomAsMarkdown(table)') &&
-    vditorEditor.includes("const TABLE_CELL_CARET_ANCHOR = '\\u200b'") &&
-    vditorEditor.includes('const TABLE_CELL_CARET_ANCHOR_RE = /\\u200b/g') &&
-    vditorEditor.includes('const stripEditorTableCaretAnchors = (value: string) =>') &&
-    vditorEditor.includes('const caretNode = createEditorTableCaretAnchorNode()') &&
-    vditorEditor.includes('range.setStart(caretNode, 0)') &&
-    vditorEditor.includes("stripEditorTableCaretAnchors(clone.textContent || '').replace(/[\\u200b\\u200c\\ufeff]/g, '').replace(/\\u00a0/g, ' ')") &&
-    vditorEditor.includes('const nextValue = getEditorValueWithPendingTableSync()') &&
-    !vditorEditor.includes("const nextValue = vditorInstance?.getValue?.() || ''") &&
-    vditorEditor.includes('let lastEditorTableSelectionRange: Range | null = null') &&
-    vditorEditor.includes('let lastEditorTableSelectionState: { editable: HTMLElement; tableIndex: number; rowIndex: number; cellIndex: number } | null = null') &&
-    vditorEditor.includes('const storeLastEditorTableCell = (cell: HTMLTableCellElement | null | undefined) =>') &&
-    vditorEditor.includes('const storeLastEditorTableSelection = (range: Range) =>') &&
-    vditorEditor.includes('const getStoredEditorTableCell = (editable: HTMLElement | null) =>') &&
-    vditorEditor.includes('const previousEditableDetached = !editorContainer.value?.contains(lastEditorTableSelectionState.editable)') &&
-    vditorEditor.includes('let editorTableDomStabilizeTimer: number | null = null') &&
-    vditorEditor.includes('const stabilizePendingEditorTableCellDom = () =>') &&
-    vditorEditor.includes('const scheduleStabilizePendingEditorTableCellDom = () =>') &&
-    vditorEditor.includes('const emitPendingEditorTableSafeValue = () =>') &&
-    vditorEditor.includes('if (stabilizePendingEditorTableCellDom()) emitPendingEditorTableSafeValue()') &&
-    vditorEditor.includes('const TABLE_CELL_BREAK_TEXT_RE = /^<br\\s*\\/?\\s*>$/i') &&
-    vditorEditor.includes('const hasEditorTableBreakCodeMarker = (cell: HTMLTableCellElement) =>') &&
-    vditorEditor.includes('const normalizeEditorTableBreakCodeMarkers = (cell: HTMLTableCellElement) =>') &&
-    vditorEditor.includes('^<code\\b[^>]*>\\s*<br\\s*\\/?\\s*>\\s*<\\/code>$') &&
-    vditorEditor.includes("node.replaceWith(document.createElement('br'))") &&
-    vditorEditor.includes('normalizeEditorTableBreakCodeMarkers(cell as HTMLTableCellElement)') &&
-    !vditorEditor.includes('editor-table-line-break-marker') &&
-    vditorEditor.includes('clone.querySelectorAll<HTMLElement>(\'[data-type="html-inline"], .vditor-ir__node\')') &&
-    vditorEditor.includes('setEditorTableDomCellText(cell, expectedText, needsCaretAnchor)') &&
-    vditorEditor.includes('scheduleStabilizePendingEditorTableCellDom()') &&
-    !vditorEditor.includes('__editorTableDebug') &&
-    vditorEditor.includes('storeLastEditorTableSelection(range)') &&
-    vditorEditor.includes('storeLastEditorTableCell(cell)') &&
-    vditorEditor.includes('const getEditorEditableFromNode = (node: Node | null | undefined) =>') &&
-    vditorEditor.includes('const currentCell = getEditorTableCellFromRange(range) || getEditorTableCellFromEvent(event)') &&
-    vditorEditor.includes('const pendingCell = getPendingEditorTableCell()') &&
-    vditorEditor.includes('const fallbackCell = lastCell || (pendingCell && getEditorEditableFromNode(pendingCell) === currentEditable ? pendingCell : null)') &&
-    vditorEditor.includes('if (!fallbackCell || getEditorEditableFromNode(fallbackCell) !== currentEditable) return null') &&
-    vditorEditor.includes("const MARKDOWN_EMPTY_TABLE_CELL = ''") &&
-    vditorEditor.includes('MARKDOWN_EMPTY_TABLE_CELL_RE') &&
-    vditorEditor.includes('return normalized || MARKDOWN_EMPTY_TABLE_CELL') &&
-    vditorEditor.includes('const normalizeMarkdownTableEmptyCellEntities = (content: string) =>') &&
-    vditorEditor.includes('const ensureSafeEditorTableMarkdown = (content: string) => normalizeMarkdownTableEmptyCellEntities(repairUnsafeMarkdownTableCellBreaks(content))') &&
-    vditorEditor.includes('editorSession.update(props.modelValue)') &&
-    vditorEditor.includes('vditorInstance.setValue(ensureSafeEditorTableMarkdown(encodeMarkdownExtraBlankLines(initialValue)))') &&
-    vditorEditor.includes("replace(/\\|/g, () => '&#124;')") &&
-    vditorEditor.includes('decodeMarkdownTablePipeEntities') &&
-    vditorEditor.includes('const getEditorRootElement = () =>') &&
-    vditorEditor.includes('const isInsideEditorRoot = (node: Node | null) =>') &&
-    vditorEditor.includes('const getEditorEditableElement = () =>') &&
-    vditorEditor.includes('if (!table || !row || !isInsideEditorRoot(table)) return null') &&
-    vditorEditor.includes('const editable = getEditorEditableElement()') &&
-    addForm.includes('const readEditorDomTableSafeContent = () =>') &&
-    addForm.includes("root?.querySelector('.vditor-reset table')") &&
-    addForm.includes('serializeAddFormTableDomAsMarkdown(node as HTMLTableElement)') &&
-    addForm.includes("replace(/\\|/g, '&#124;')") &&
-    addForm.indexOf('const domTableContent = readEditorDomTableSafeContent()') >= 0 &&
-    addForm.indexOf('const val = vditorEditor.value?.getValue?.()') < addForm.indexOf('const domTableContent = readEditorDomTableSafeContent()') &&
-    vditorEditor.includes('const getSafeOutgoingEditorValue = (sourceValue?: string) =>') &&
-    vditorEditor.includes('return repairedValue || syncedValue || source') &&
-    vditorEditor.includes('const collapseMarkdownTableRowCells = (cells: string[], expected: number) =>') &&
-    vditorEditor.includes("return [cells.slice(0, overflow + 1).join('|'), ...cells.slice(overflow + 1)]") &&
-    vditorEditor.includes('const hasUnsafeMarkdownTableStructure = (content: string) =>') &&
-    vditorEditor.includes('const looksLikeMarkdownTableRowFragment = (line: string) =>') &&
-    vditorEditor.includes('!covered.has(index) && looksLikeMarkdownTableRowFragment(line)') &&
-    vditorEditor.includes('markdownTableRowCellCount(line) !== expected') &&
-    vditorEditor.includes('if (hasUnsafeMarkdownTableStructure(syncedValue)) return fallbackValue || ensureSafeEditorTableMarkdown(syncedValue)') &&
-    vditorEditor.includes('if (result?.value && !hasUnsafeMarkdownTableStructure(result.value)) return result.value') &&
-    vditorEditor.includes('const tableRows = Array.from({ length: rowCount }') &&
-    vditorEditor.includes("if (MARKDOWN_EMPTY_TABLE_CELL_RE.test(text.trim())) return ''") &&
-    vditorEditor.includes("if (MARKDOWN_EMPTY_TABLE_CELL_RE.test(source)) return ''") &&
-    !vditorEditor.includes('const hasVisibleContent = rows.some((row) => row.some((cell) => cell.trim()))') &&
-    vditorEditor.includes('const needsSafeTableValue = !!pendingEditorTableCellSync || !!getEditorTables().length || hasUnsafeMarkdownTableStructure(content)') &&
-    vditorEditor.includes('if (needsSafeTableValue) {') &&
-    vditorEditor.includes('emitSafeValue()') &&
-    vditorEditor.includes('scheduleTimeout(emitSafeValue, 0)') &&
-    vditorEditor.includes('return\n    }\n    emitEditorValue(content)') &&
-    !vditorEditor.includes('const nextValue = needsSafeTableValue') &&
-    !vditorEditor.includes('const nextValue = needsSafeTableValue\n      ? getEditorValueWithPendingTableSync()') &&
-    vditorEditor.includes('if (getEditorTables().length) {') &&
-    vditorEditor.includes('const emitSafeValue = () => emitEditorValue()') &&
-    vditorEditor.includes('scheduleTimeout(emitSafeValue, 0)') &&
-    vditorEditor.includes('cache: {') &&
-    vditorEditor.includes('return fallbackValue || result?.value || syncedValue || currentValue') &&
-    !vditorEditor.includes('return result?.value || fallbackValue || syncedValue || currentValue') &&
-    vditorEditor.includes('cache: {') &&
-    vditorEditor.includes('enable: false,') &&
-    vditorEditor.includes("id: \"vue-vditor\"") &&
-    vditorEditor.includes('const getEditorValueWithDomTableSync = (sourceValue = getRawVditorValue()) =>') &&
-    vditorEditor.includes('tableBlockFromDataset(table, blocks) || findMarkdownTableBlock(blocks, getRenderedTableRows(table), tableIndex)') &&
-    vditorEditor.includes('if (!replacements.length) return fallbackValue || sourceValue') &&
-    vditorEditor.includes('if (!pendingEditorTableCellSync) return fallbackValue || syncedValue || currentValue') &&
-    vditorEditor.includes('return syncedValue || fallbackValue') &&
-    !vditorEditor.includes('return fallbackValue || syncedValue\n}') &&
-    vditorEditor.indexOf('const result = buildEditorTableCellSourceValue(cell, pendingEditorTableCellSync.text)') >= 0 &&
-    vditorEditor.indexOf('const result = buildEditorTableCellSourceValue(cell, pendingEditorTableCellSync.text)') < vditorEditor.indexOf('if (result?.value && !hasUnsafeMarkdownTableStructure(result.value)) return result.value') &&
-    vditorEditor.indexOf('if (result?.value && !hasUnsafeMarkdownTableStructure(result.value)) return result.value') < vditorEditor.indexOf('return fallbackValue || result?.value || syncedValue || currentValue') &&
-    !vditorEditor.includes('return result?.value || fallbackValue || syncedValue || currentValue') &&
-    !/const insertEditorTableCellLineBreak[\s\S]*?dispatchEditorTableDomInput\(table\)[\s\S]*?return true/.test(vditorEditor) &&
-    !vditorEditor.includes('scheduleEditorTableCellSourceSync') &&
-    !vditorEditor.includes('focusEditorTableCellAt') &&
-    !vditorEditor.includes('if (!applyEditorTableCellSourceValue(cell, editorTableCellTextFromDom(cell))) return false') &&
-    !/const insertEditorSoftLineBreak[\s\S]*?document\.execCommand[\s\S]*?emitEditorSoftBreakInput/.test(vditorEditor) &&
-    !vditorEditor.includes("editable?.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '\\n' }))") &&
-    vditorEditor.includes('const hasEditorSoftBreakDom = () =>') &&
-    vditorEditor.includes('const needsDomFallback = getEditorTables().length || hasEditorSoftBreakDom() || hasEditorPlainBlockDom()') &&
-    /const insertEditorSoftLineBreak[\s\S]*?isPlainBlankLineBlock\(block\)[\s\S]*?setPlainEmptyLineBlock\(block!\)[\s\S]*?createPlainEditableBlock\(block!\)[\s\S]*?emitEditorSoftBreakInput\(event\)/.test(vditorEditor) &&
-    vditorEditor.includes('range.selectNodeContents(cell)') &&
-    vditorEditor.includes("const lineBreak = document.createElement('br')") &&
-    vditorEditor.includes('const caretNode = createEditorTableCaretAnchorNode()') &&
-    vditorEditor.includes('normalizeEditableHtmlTable(table)') &&
-    !vditorEditor.includes('removeMarkdownTableDividerRow(table, block || null)') &&
-    vditorEditor.includes("Vditor IR owns the table model") &&
-    vditorEditor.includes('buildMarkdownTable(rows, cols)') &&
-    vditorEditor.includes('previewExpandedTableAttachment') &&
-    vditorEditor.includes('TABLE_CELL_BREAK_RE') &&
-    vditorEditor.includes('replaceTableBreakTextNodes(table)') &&
-    vditorEditor.includes('.vditor-container .vditor-reset table.editor-deletable-table') &&
-    vditorEditor.includes('const tableRows = Array.from({ length: rowCount }') &&
-    !vditorEditor.includes('rowCount - 1') &&
-    !vditorEditor.includes('table-insert-btn') &&
-    !vditorEditor.includes('插入 {{ tableRows }}') &&
-    vditorEditor.includes("positionFloatingMenu(tableTrigger.value, tableMenuRef.value, tableMenuStyle, 272, 'above-align-left')") &&
-    !vditorEditor.includes('box-shadow: inset 1px 0 0 rgba(148, 163, 184, 0.55), inset -1px 0 0 rgba(148, 163, 184, 0.55);') &&
-    !vditorEditor.includes('outline: 1px solid rgba(148, 163, 184, 0.18);') &&
-    !vditorEditor.includes('outline-color: rgba(226, 232, 240, 0.14);') &&
-    !vditorEditor.includes('border-left: 1px solid rgba(148, 163, 184, 0.55);') &&
-    !vditorEditor.includes('border-right: 1px solid rgba(148, 163, 184, 0.55);') &&
-    !vditorEditor.includes('border-left-color: rgba(226, 232, 240, 0.22);') &&
-    !vditorEditor.includes('border-right-color: rgba(226, 232, 240, 0.22);') &&
-    vditorEditor.includes('syncEditorTableScrollEdgeGap(table, root)') &&
-    vditorEditor.includes('const leftGap = Math.max(0, Math.round(tableRect.left - viewportRect.left))') &&
-    vditorEditor.includes('const rightGap = Math.max(0, Math.round(viewportRect.right - tableRect.right))') &&
-    vditorEditor.includes('Math.max(0, leftGap - rightGap) + 1') &&
-    !vditorEditor.includes('Math.max(2, measuredGap)') &&
-    vditorEditor.includes("table.style.setProperty('--editor-table-scroll-edge-gap', `${edgeGap}px`)") &&
-    vditorEditor.includes('padding-inline-end: var(--editor-table-scroll-edge-gap, 0px);') &&
-    vditorEditor.includes('scroll-padding-inline-end: var(--editor-table-scroll-edge-gap, 0px);') &&
-    !vditorEditor.includes('.vditor-container .vditor-reset table.editor-deletable-table::after') &&
-    !vditorEditor.includes('html.dark .vditor-container .vditor-reset table.editor-deletable-table::after') &&
-    vditorEditor.includes('width: max-content;') &&
-    vditorEditor.includes('min-width: 100%;') &&
-    vditorEditor.includes('.editor-table-expand-table {\n  width: max-content;\n  min-width: 0;') &&
-    vditorEditor.includes('table-layout: fixed;') &&
-    vditorEditor.includes('expandedTableColumnWidths') &&
-    vditorEditor.includes(':style="{ width: `${expandedTableColumnWidths[cellIndex] || EXPANDED_TABLE_MIN_COLUMN_WIDTH}px`, height: `${expandedTableRowHeight(rowIndex)}px` }"') &&
-    vditorEditor.includes('calculateAdaptiveTableColumnWidths') &&
-    vditorEditor.includes('EXPANDED_TABLE_MIN_COLUMN_WIDTH = 48') &&
-    vditorEditor.includes('EXPANDED_TABLE_MIN_ROW_HEIGHT = 38') &&
-    vditorEditor.includes('expandedTableAutoRowHeights') &&
-    vditorEditor.includes('measureExpandedTableCellContentHeight') &&
-    vditorEditor.includes('measureExpandedTableAutoRowHeights') &&
-    vditorEditor.includes('probe.scrollHeight') &&
-    vditorEditor.includes('expandedTableManualRowHeights') &&
-    vditorEditor.includes('expandedTableManualColumnWidths') &&
-    vditorEditor.includes('startExpandedTableRowResize') &&
-    vditorEditor.includes('startExpandedTableColumnResize') &&
-    !vditorEditor.includes('rowIndex < expandedTableRows.length - 1') &&
-    !vditorEditor.includes('cellIndex < row.length - 1') &&
-    vditorEditor.includes('cursor: var(--table-row-resize-cursor);') &&
-    vditorEditor.includes('cursor: var(--table-column-resize-cursor);') &&
-    vditorEditor.includes('resize: none;') &&
-    !vditorEditor.includes('resize: vertical;') &&
-    vditorEditor.includes('updateExpandedTableAvailableWidth()') &&
-    vditorEditor.includes('.editor-table-expand-table th,\n.editor-table-expand-table td {\n  box-sizing: border-box;') &&
-    vditorEditor.includes('.editor-table-expand-cell-editor {\n  box-sizing: border-box;') &&
-    !vditorEditor.includes('max-width: 180px;') &&
-    vditorEditor.includes('min-width: 48px;') &&
-    expandedCellEditorCss.includes('min-width: 0;') &&
-    !vditorEditor.includes('.vditor-container .vditor-reset table.editor-deletable-table tr {\n  display: table;') &&
-    !vditorEditor.includes('.vditor-container .vditor-reset table.editor-deletable-table > thead,') &&
-    vditorEditor.includes('scrollbar-color: rgba(100, 116, 139, 0.62) rgba(148, 163, 184, 0.18);') &&
-    !vditorEditor.includes("Math.max(6, rect.top - size)") &&
-    !vditorEditor.includes("Math.max(6, rect.left - size)") &&
-    vditorEditor.includes("Teleport to=\"body\"") &&
-    vditorEditor.includes('editor-table-delete-button') &&
-    vditorEditor.includes('confirm(\'确定要删除该表格吗？\')') &&
-    vditorEditor.includes('width: 10px !important;') &&
-    vditorEditor.includes('height: 10px !important;') &&
-    vditorEditor.includes('.editor-table-expand-button') &&
-    vditorEditor.includes('.editor-table-expand-button > span {\n  display: block;\n  line-height: 1;\n  transform: none;\n}') &&
-    vditorEditor.includes('background: rgba(255, 255, 255, 0.96) !important;') &&
-    vditorEditor.includes('background: rgba(30, 41, 59, 0.96) !important;') &&
-    vditorEditor.includes('table-expand-close-icon') &&
-    vditorEditor.includes('place-items: center !important;') &&
-    vditorEditor.includes('transform-origin: 100% 100% !important;') &&
-    vditorEditor.includes('background: #f97316 !important;') &&
-    vditorEditor.includes('background: #ea580c !important;') &&
-    vditorEditor.includes('.editor-table-delete-button::before') &&
-    vditorEditor.includes('.editor-table-delete-button::after') &&
-    vditorEditor.includes('transform: translate(-50%, -50%) rotate(45deg);') &&
-    !vditorEditor.includes('background: #e53e3e !important;') &&
-    vditorEditor.includes('tableBlockFromDataset') &&
-    vditorEditor.includes('syncEditorAfterDomTableRemoval') &&
-    vditorEditor.includes('getHtmlTableBlocks') &&
-    vditorEditor.includes("root.addEventListener('pointermove', onTablePointerMove, true)") &&
-    vditorEditor.includes("root.addEventListener('pointerout', onTablePointerOut, true)") &&
-    !vditorEditor.includes('editor-table-select-handle') &&
-    !vditorEditor.includes('.vditor-reset table.editor-table-selected') &&
     attachmentAudioCss.includes('.site-attachment-audio {') &&
     !attachmentAudioCss.includes('.site-attachment-audio--table') &&
     markdownRenderer.includes('renderedTables.update()') &&
@@ -1161,8 +532,6 @@ assert(
     renderedTableEnhancer.includes('const normalizeStructure') &&
     renderedTableEnhancer.includes("table.querySelectorAll('td,th')") &&
     renderedTableEnhancer.includes('head.remove()') &&
-    vditorEditor.includes('height: min(88dvh, 900px);') &&
-    !vditorEditor.includes('height: min(96vh, 1040px);') &&
     markdownRenderer.includes('height: min(88dvh, 900px);') &&
     !markdownRenderer.includes('height: min(96vh, 1040px);') &&
     markdownRenderer.includes('showRenderedTableExpandDialog') &&
@@ -1174,7 +543,6 @@ assert(
     !markdownRenderer.includes('buildAttachmentHtml(kindLabel, name, url, true)') &&
     !markdownRenderer.includes("const compact = !!anchor.closest('td, th')") &&
     markdownRenderer.includes('a.site-attachment-tag[data-attachment-kind]') &&
-    !vditorEditor.includes('normalizeEditableHtmlTable(table)\n    replaceTableBreakTextNodes(table)') &&
     markdownRenderer.includes('openRenderedTableExpand(table)') &&
     markdownRenderer.includes('options.enhance(renderedTableExpandBody.value)') && markdownRenderer.includes('initializeMediaViewer(root)') &&
     markdownRenderer.includes('applyAdaptiveRenderedTableColumns(clone, availableWidth, renderedTableManualColumnWidths)') &&
@@ -1220,7 +588,6 @@ assert(
     mediaFancybox.includes("document.removeEventListener('click', onClick)") &&
     appVue.includes('installMediaFancybox') && !addForm.includes('Fancybox.bind') &&
     !messageList.includes(':deep(.site-media-fancybox .fancybox__toolbar)') &&
-    !vditorEditor.includes('.site-media-fancybox .fancybox__toolbar') &&
     !homePage.includes('.site-media-fancybox .fancybox__toolbar') &&
     !floatingCss.includes('Fancybox thumbnail state shared by the built-in image viewer and attachment previews') &&
     !floatingCss.includes('.fancybox__thumbs .f-thumbs__slide,') &&
@@ -1230,34 +597,8 @@ assert(
     homePage.includes('.site-media-fancybox .f-thumbs__slide.is-nav-selected .f-thumbs__slide__button {\n  transform: scale(1.12);\n}') &&
     homePage.includes('.site-media-fancybox .f-thumbs__slide__button::after {\n  display: none;\n}') &&
     !messageList.includes(':deep(.site-media-fancybox .f-thumbs__slide') &&
-    !vditorEditor.includes('.site-media-fancybox .f-thumbs__slide') &&
     !messageList.includes(':deep(.site-media-fancybox .f-thumbs__slide .f-thumbs__slide__button::after)') &&
-    !vditorEditor.includes('.site-media-fancybox .f-thumbs__slide .f-thumbs__slide__button::after') &&
-    vditorEditor.includes('triggerEl?: HTMLElement | null') &&
-    vditorEditor.includes('createFancyboxProxyNode(item, thumbs[index] || item.url, sourceEl, group)') &&
-    !vditorEditor.includes('isCurrent: boolean') &&
-    vditorEditor.includes('triggerEl: nodes[startIndex] || sourceEl || undefined') &&
-    vditorEditor.includes('Fancybox.fromNodes(nodes, viewerOptions as any)') &&
-    !vditorEditor.includes('thumbEl: sourceThumb') &&
-    !vditorEditor.includes('Fancybox.show(slides as any, viewerOptions as any)') &&
     !messageList.includes(':deep(.site-media-fancybox .fancybox__infobar)') &&
-    vditorEditor.includes('collapseIrAttachmentChrome') &&
-    vditorEditor.includes('scheduleCollapseIrAttachmentChrome') &&
-    vditorEditor.includes('scheduleRefreshAttachmentLinks') &&
-    vditorEditor.includes('normalizeAttachmentInsertValue') &&
-    vditorEditor.includes('insertEditorValueFallback') &&
-    vditorEditor.includes('normalizeEditorAttachmentSource') &&
-    vditorEditor.includes('normalizeAdjacentAttachmentMarkers') &&
-    vditorEditor.includes('ADJACENT_ATTACHMENT_MARKER_RE') &&
-    vditorEditor.includes("return `\\n\\n${normalized}\\n\\n`") &&
-    vditorEditor.includes("marker.setAttribute('contenteditable', 'false')") &&
-    vditorEditor.includes('onPlainTextEnterKeydown') &&
-    vditorEditor.includes("document.createTextNode('\\n')") &&
-    !vditorEditor.includes("document.execCommand('insertLineBreak')") &&
-    !vditorEditor.includes("inputType: 'insertLineBreak'") &&
-    vditorEditor.includes("marker.classList.remove('vditor-ir__node--expand')") &&
-    vditorEditor.includes('previewObserver.observe(root, { childList: true, subtree: true })') &&
-    !vditorEditor.includes('characterData: true') &&
     markdownRenderer.includes('initializeMediaViewer') &&
     markdownRenderer.includes("bindMediaFancybox(root, createMediaFancyboxOptions({ video: true }))") &&
     markdownRenderer.includes("import { bindMediaFancybox, unbindMediaFancybox, createMediaFancyboxOptions } from '~/utils/media-fancybox'") &&
@@ -1337,8 +678,6 @@ assert(
     fancyboxVideoClose.includes('if (!hasLivePlayback(video) && !hasRememberedPlayback(getVideoState(source))) finish(thumb)') &&
     fancyboxVideoClose.includes('if (video.readyState < 1 && !hasRememberedPlayback(getVideoState(source)))') &&
     fancyboxVideoClose.includes('closeWithoutFrame') &&
-    vditorEditor.includes("scope.querySelectorAll<HTMLVideoElement>('.site-attachment-render--video video')") &&
-    vditorEditor.includes('ensureFancyboxVideoThumbnail(video)') &&
     fancyboxVideoClose.includes("const isApiMediaUrlPath = (pathname: string) => pathname.startsWith('/api/images/') || pathname.startsWith('/api/video/')") &&
     fancyboxVideoClose.includes('slide.type !== \'html5video\'') &&
     fancyboxVideoClose.includes('if (root instanceof HTMLVideoElement) return root') &&
@@ -1390,23 +729,8 @@ assert(
     homePage.includes("bindMediaFancybox(contentWrapper.value, createMediaFancyboxOptions())") &&
     homePage.includes("import { bindMediaFancybox, unbindMediaFancybox, createMediaFancyboxOptions } from '~/utils/media-fancybox'") &&
     !homePage.includes("Fancybox?.bind?.('[data-fancybox]', {})") &&
-    !markdownRenderer.includes('mediumZoom(') &&
-    vditorEditor.includes('stopImmediatePropagation') &&
-    vditorEditor.includes("root.addEventListener('pointerdown', preventAttachmentNavigation, true)") &&
-    vditorEditor.includes("root.addEventListener('mousedown', preventAttachmentNavigation, true)") &&
-    vditorEditor.includes("document.addEventListener('selectionchange', onEditorSelectionChange, true)") &&
-    vditorEditor.includes("root.addEventListener('keydown', onPlainTextEnterKeydown, true)") &&
-    vditorEditor.includes("root.addEventListener('keydown', onAttachmentKeydown, true)") &&
-    vditorEditor.includes('.editor-attachment-node .vditor-ir__marker--link') &&
-    vditorEditor.includes('.editor-attachment-node .vditor-ir__marker--paren') &&
-    !vditorEditor.includes('suppressIrAttachmentChrome') &&
-    !vditorEditor.includes('irAttachmentNodeNearPointer') &&
-    !vditorEditor.includes('editor-attachment-marker-block') &&
-    !vditorEditor.includes('lineFromPoint(event, root)') &&
-    !vditorEditor.includes('is-hovering-attachment-line') &&
-    !vditorEditor.includes("root.addEventListener('mousemove', onAttachmentMouseMove") &&
-    !vditorEditor.includes('editor-attachment-preview editor-attachment-preview--image'),
-  'inserted image/video/audio attachments must use stable attachment links in the editor, render to media components in published markdown, use image viewer controls for image markers, keep video side navigation without top prev/next controls, preview only from marker text, and collapse raw HTML expansion around attachment markers without blocking text editing'
+    !markdownRenderer.includes('mediumZoom('),
+  'attachment markers and published media controls must preserve file, audio, video and image behavior'
 )
 
 assert(

@@ -24,7 +24,7 @@
   box-shadow: 0 10px 24px rgba(124, 45, 18, 0.08);
 }
 
-:where(html.dark, .theme-dark, .vditor--dark, .is-dark) .site-attachment-failure {
+:where(html.dark, .theme-dark, .is-dark) .site-attachment-failure {
   --attachment-failure-bg: #241d1a;
   --attachment-failure-border: rgba(251, 146, 60, 0.22);
   --attachment-failure-icon-bg: rgba(251, 146, 60, 0.13);
@@ -135,7 +135,7 @@
   box-shadow: 0 1px 2px rgba(124, 45, 18, 0.10);
 }
 
-:where(html.dark, .theme-dark, .vditor--dark, .is-dark) .site-attachment-failure--compact {
+:where(html.dark, .theme-dark, .is-dark) .site-attachment-failure--compact {
   box-shadow: 0 1px 2px rgba(2, 6, 23, 0.28);
 }
 

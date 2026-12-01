@@ -1,4 +1,4 @@
-/* GitHub and GitHub Dark, from Vditor 3.10.9's bundled highlight.js themes
+/* GitHub and GitHub Dark, highlight.js themes
  * (github.min.css and github-dark.min.css, GitHub / @Hirse, 2021-05-15).
  * Mounted previews and expanded table dialogs can switch theme after render.
  * A standalone block uses the theme recorded by the renderer.
@@ -82,6 +82,28 @@ pre[data-code-theme] > button.markdown-copy-code:focus-visible {
   }
 }
 
+.markdown-preview pre > code,
+.markdown-preview code:not(.hljs):not(.highlight-chroma),
+pre[data-code-theme] > code.hljs {
+  font-family: mononoki, Consolas, "Liberation Mono", Menlo, Courier, monospace,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol",
+    "Android Emoji", "EmojiSymbols";
+}
+
+.markdown-preview pre > code {
+  display: block;
+  overflow: auto;
+  overflow-wrap: normal;
+}
+
+.markdown-preview code:not(.hljs):not(.highlight-chroma) {
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  font-size: 85%;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 pre[data-code-theme] > code.hljs {
   display: block;
   box-sizing: border-box;
@@ -91,9 +113,6 @@ pre[data-code-theme] > code.hljs {
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
-  font-family: mononoki, Consolas, "Liberation Mono", Menlo, Courier, monospace,
-    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol",
-    "Android Emoji", "EmojiSymbols";
   font-size: 85%;
   line-height: 1.6;
   color: var(--md-code-text);
@@ -167,12 +186,12 @@ pre[data-code-theme] > code.hljs .hljs-deletion {
 }
 
 /* The renderer appends one empty span per source line, including blank lines. */
-pre[data-code-theme] > code.hljs.vditor-linenumber {
+pre[data-code-theme] > code.hljs.markdown-code-numbered {
   position: relative;
   padding-left: 4em;
 }
 
-pre[data-code-theme] > code.hljs > .vditor-linenumber__rows {
+pre[data-code-theme] > code.hljs > .markdown-code-line-numbers {
   position: absolute;
   top: 0.5em;
   left: 0;
@@ -182,12 +201,12 @@ pre[data-code-theme] > code.hljs > .vditor-linenumber__rows {
   counter-reset: markdown-code-line;
 }
 
-pre[data-code-theme] > code.hljs > .vditor-linenumber__rows > span {
+pre[data-code-theme] > code.hljs > .markdown-code-line-numbers > span {
   display: block;
   counter-increment: markdown-code-line;
 }
 
-pre[data-code-theme] > code.hljs > .vditor-linenumber__rows > span::before {
+pre[data-code-theme] > code.hljs > .markdown-code-line-numbers > span::before {
   content: counter(markdown-code-line);
   display: block;
   padding-right: 1em;

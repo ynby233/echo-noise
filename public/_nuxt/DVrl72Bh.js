@@ -1,0 +1,1 @@
+function s(r){let e=null,a=!1,l=!1;const t=async()=>{r.clearState(),a||(a=!0,e=Promise.resolve(r.refreshCapabilities()).catch(()=>{}).finally(()=>{e=null})),e&&await e,l||(l=!0,r.notify())};return t.reset=()=>{e=null,a=!1,l=!1},t}const i=s;export{s as a,i as c};

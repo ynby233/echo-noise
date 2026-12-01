@@ -33,19 +33,11 @@
 管理入口：`web/composables/useHomeLayout.ts`。
 移动端断点：`≤1024px` 强制 `single`，不跟随桌面偏好。
 
-## 编辑器（阶段 1 迁移目标）
+## 编辑器与正文渲染
 
-**当前状态（待迁移）：**
-- 编辑器：Vditor 3.x
-- 直接依赖文件：15 个（`VditorEditor.vue`、`utils/editor-dom-session.ts` 等）
-- 构建时补丁：`web/scripts/patch-vditor-task.mjs`（每次 build/dev 前执行）
-- 渲染端：`MarkdownRenderer.vue` 通过 `Vditor.preview()` 渲染 Markdown
+`web/components/index/NoteEditor.vue` 封装 Nuxt UI v4 的 `UEditor`。TipTap 和 ProseMirror 负责文档、选区及撤销记录。组件向 `AddForm.vue` 暴露 Markdown 字符串、插入命令和选区接口。草稿、本地缓存和后端笔记内容均使用 Markdown。
 
-**迁移目标：**
-- 编辑器：Nuxt UI v4 内置 `UEditor`（TipTap/ProseMirror）
-- 存储格式不变：仍为 Markdown 字符串
-- 渲染端：改用 `markdown-it` 替换 `Vditor.preview()`
-- 迁移细节见 `docs/decisions/001-replace-vditor-nuxtui-v4.md`
+正文预览通过 `web/utils/markdown-renderer-engine.ts` 使用 markdown-it 和 highlight.js。`MarkdownRenderer.vue` 在解析后挂载附件、音频、音乐、表格和任务列表的交互。详见 [ADR 001](decisions/001-replace-vditor-nuxtui-v4.md)。
 
 ## CSS Token 体系
 
@@ -82,10 +74,14 @@ web/components/admin/sections/
 后端存储原始 Markdown 字符串。
 编辑器的输入和输出必须是 Markdown，不是 HTML 或 JSON。
 
-附件使用自定义标记格式，由 `web/utils/rendered-attachment.ts` 解析：
-- 音频：`[audio:filename](url)` 形式的自定义链接
-- 图片/文件：标准 Markdown 图片和链接语法，附加 `data-attachment-*` 属性
-- 迁移编辑器时必须保证附件标记的字节级兼容
+`web/utils/media-upload.ts` 生成平台附件链接。标签中的冒号为全角，显示名和 URL 分别保存在方括号和圆括号内。历史笔记还包含标准 Markdown 图片和原始 HTML 媒体。编辑和发布需要保留附件来源及表格中的排列顺序。
+
+```markdown
+[图片附件：照片.png](/api/images/example.png)
+[视频附件：录像.mp4](/api/video/example.mp4)
+[音频附件：录音.webm](/api/audio/example.webm)
+[文件附件：报告.pdf](/api/files/example.pdf)
+```
 
 ## 测试策略
 

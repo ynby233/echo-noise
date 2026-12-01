@@ -77,6 +77,8 @@ assert.match(
   'cancelling the naming step must discard the pending blob and its saved insertion target',
 )
 
+assert.match(recorder, /emit\('audio-uploaded', item\.rawUrl, item\.markdown\)/, 'completed recordings forward the uploader’s exact marker, including the chosen name')
+
 assert.equal(normalizeRecordingFileName('测试', 'audio/webm'), '测试.webm')
 assert.equal(normalizeRecordingFileName('测试.jpg', 'audio/webm'), '测试.jpg.webm')
 assert.equal(normalizeRecordingFileName('测试.webm', 'audio/webm'), '测试.webm')

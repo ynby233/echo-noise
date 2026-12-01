@@ -46,14 +46,14 @@ let lastAuthSyncAt = 0
 const TOOLTIP_SUPPRESSED_CLASS = 'nw-tooltip-suppressed'
 const FANCYBOX_TOOLTIP_CLASS = 'nw-tooltip--fancybox'
 const TABLE_OVERLAY_TOOLTIP_CLASS = 'nw-tooltip--table-overlay'
-const TOOLTIP_ANCHOR_SELECTOR = '[data-tooltip]:not(.nw-tooltip-anchor-local), [data-label]:not(.nw-tooltip-anchor-local), .vditor-tooltipped[aria-label]'
+const TOOLTIP_ANCHOR_SELECTOR = ':is([data-tooltip], [data-label]):not(.nw-tooltip-anchor-local)'
 
 let tooltipEl: HTMLDivElement | null = null
 let tooltipAnchor: HTMLElement | null = null
 
 const tooltipAnchorFromEvent = (event: Event) => {
   const target = event.target
-  if (!(target instanceof Element)) return null
+  if (!(target instanceof Element) || target.closest('.ProseMirror')) return null
   return target.closest<HTMLElement>(TOOLTIP_ANCHOR_SELECTOR)
 }
 
@@ -112,7 +112,7 @@ const showTooltip = (anchor: HTMLElement) => {
   tooltipAnchor = anchor
   el.textContent = text
   el.classList.toggle(FANCYBOX_TOOLTIP_CLASS, !!anchor.closest('.fancybox__container'))
-  el.classList.toggle(TABLE_OVERLAY_TOOLTIP_CLASS, !!anchor.closest('.editor-table-expand-overlay, .rendered-table-expand-overlay'))
+  el.classList.toggle(TABLE_OVERLAY_TOOLTIP_CLASS, !!anchor.closest('.rendered-table-expand-overlay'))
   el.style.display = 'block'
   positionTooltip(anchor)
 }

@@ -146,12 +146,12 @@ const publishedMarkdownRenderer = messageList.slice(
 assert.match(
   publishedMarkdownRenderer,
   /:inherit-font="true"/,
-  '发布后的笔记正文必须恢复为页面原有字体，不能继续使用 Vditor 的默认字体栈'
+  '发布后的笔记正文必须恢复为页面原有字体'
 )
 assert.match(
   markdownRenderer,
   /\.markdown-preview\[data-inherit-font\][\s\S]*?font-family:\s*inherit\s*!important;/,
-  '正文继承字体契约必须覆盖 Vditor 在渲染根节点上设置的字体'
+  '正文继承字体契约必须应用于渲染根节点'
 )
 
 console.log('home widget contract checks passed')

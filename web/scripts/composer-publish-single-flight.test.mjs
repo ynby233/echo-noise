@@ -1,52 +1,41 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { createComposer } from './composer-fixture.mjs'
 
-const webRoot = dirname(dirname(fileURLToPath(import.meta.url)))
-const addForm = await readFile(join(webRoot, 'components/index/AddForm.vue'), 'utf8')
-const sharedStyles = await readFile(join(webRoot, 'assets/css/tailwind.css'), 'utf8')
+const { form, posts, store, storage, dispose } = createComposer()
+try {
+  // A blank-line click followed by an upload can leave the live model newer than the last v-model snapshot.
+  const attachment = '[文件附件：note.txt](/api/files/note.txt)'
+  let live = attachment
+  form.noteEditor.value = { getValue: () => live, clear: () => { live = '' } }
+  form.onEditorReady()
+  assert(form.saveDraft())
+  const pending = form.addMessage()
+  await form.addMessage()
+  assert.equal(posts.length, 1, 'two submissions while the response is pending issue one request')
+  assert.equal(posts[0].path, 'messages')
+  assert.equal(posts[0].body.content, attachment)
+  assert.equal(form.isPublishing.value, true)
+  assert.equal(JSON.parse(storage.get('addform_draft_v1')).content, attachment)
+  posts[0].resolve({ code: 0, msg: 'try again' })
+  await pending
+  assert.equal(form.isPublishing.value, false)
+  assert.equal(form.MessageContent.value, attachment)
+  assert.equal(JSON.parse(storage.get('addform_draft_v1')).content, attachment)
+  live += '\n最新修改'
+  const retry = form.addMessage()
+  assert.equal(posts.length, 2)
+  assert.equal(posts[1].body.content, live, 'retry serializes the current document')
+  posts[1].resolve({ code: 1, data: { id: 17, content: live } })
+  await retry
+  assert.equal(store.messages.length, 1)
+  assert.equal(form.isPublishing.value, false)
+  assert.equal(live, '')
+  assert.equal(storage.has('addform_draft_v1'), false)
+} finally { dispose() }
 
-assert.match(
-  addForm,
-  /const isPublishing = ref\(false\)/,
-  'the composer must own an in-flight publish flag, otherwise repeated clicks each start their own POST',
-)
-
-assert.match(
-  addForm,
-  /const addMessage = async \(\) => \{\s*\n\s*if \(isPublishing\.value\) return;/,
-  'the publish entry point must bail out immediately while a publish is still in flight',
-)
-
-assert.match(
-  addForm,
-  /isPublishing\.value = true;\s*\n\s*try \{\s*\n\s*const response = await save\(message\);/,
-  'the in-flight flag must be raised before the request leaves, not after it resolves',
-)
-
-assert.match(
-  addForm,
-  /\} finally \{\s*\n\s*isPublishing\.value = false;\s*\n\s*\}/,
-  'the in-flight flag must be released in finally so a failed publish does not lock the button forever',
-)
-
-const publishButton = addForm.match(/<button[^>]*nw-action-btn--primary[^>]*>[\s\S]*?<\/button>/)?.[0] || ''
-
-assert.ok(
-  publishButton.includes(':disabled="isPublishing || isEditorLoading"') && publishButton.includes(':aria-busy="isPublishing"'),
-  'the publish button must stay disabled until the editor is ready and remain disabled while publishing',
-)
-
-assert.ok(
-  sharedStyles.includes('.nw-action-btn:disabled {') && /\.nw-action-btn:disabled \{[^}]*cursor: not-allowed;/.test(sharedStyles),
-  'the disabled publish button must reuse the shared action-button disabled styling instead of a local copy',
-)
-
-assert.match(
-  addForm,
-  /\.publish-spin \{ animation: add-form-publish-spin/,
-  'publishing must show progress on the button itself so the user is not tempted to click again',
-)
-
-console.log('composer publish single flight checks passed')
+const source = readFileSync(new URL('../components/index/AddForm.vue', import.meta.url), 'utf8')
+const button = source.match(/<button\b[^>]*@click="addMessage"[^>]*>/)?.[0]
+assert.match(button, /:disabled="isPublishing \|\| isEditorLoading"/)
+assert.match(button, /:aria-busy="isPublishing"/)
+console.log('Composer single-flight request, failed publish, draft retention and retry passed')

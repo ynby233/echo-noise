@@ -37,9 +37,8 @@ assert(
     editToolbar.includes('@prepare-insert="prepareEditAudioInsert"') &&
     editToolbar.includes('@insert-cancelled="clearEditAudioInsertTarget"') &&
     editDialog.includes("import AudioRecorder from './AudioRecorderButton.vue'") &&
-    editDialog.includes('createAudioMarkdown(resolveUploadedMediaUrl(audioUrl, String(BASE_API || \'/api\')))') &&
     /const prepareEditAudioInsert = \(\) => \{[\s\S]*?selectionStart[\s\S]*?selectionEnd/.test(editDialog) &&
-    /const handleEditAudioUploaded = async \(audioUrl: string\) => \{[\s\S]*?insertEditingMarkdown\(audioMarkdown/.test(editDialog),
+    /const handleEditAudioUploaded = async \(_audioUrl: string, audioMarkdown: string\) => \{[\s\S]*?insertEditingMarkdown\(audioMarkdown, preparedTarget\)/.test(editDialog),
   'edit dialog must reuse the composer audio recorder and insert the recording at the prepared caret target'
 )
 

@@ -45,13 +45,13 @@ const server = http.createServer((req, res) => {
   // Blocking an initial app dependency would prevent boot. Target a lazy dependency with a retry copy.
   const rendererDependency = renderer.imports?.map(key => manifest[key].file)
     .find(file => fs.existsSync(path.join(output, '_nuxt', '__retry__', file)))
-  const editor = manifest['components/index/VditorEditor.vue'].file
+  const editor = manifest['components/index/NoteEditor.vue'].file
   const searchEntry = manifest['components/index/Searchmode.vue']
   const search = searchEntry.file
   const searchStyle = searchEntry.css?.[0]
   assert(searchStyle, 'the lazy search entry has a stylesheet to fault')
   // A stale fault target must fail the test before any success can be reported.
-  for (const file of [rendererFile, `__retry__/${rendererFile}`, editor, search, `__retry__/${search}`, searchStyle]) {
+  for (const file of [rendererFile, `__retry__/${rendererFile}`, editor, `__retry__/${editor}`, search, `__retry__/${search}`, searchStyle]) {
     assert(fs.existsSync(path.join(output, '_nuxt', file)), `current build contains ${file}`)
   }
   const retryDir = path.join(output, '_nuxt', '__retry__')
@@ -62,12 +62,13 @@ const server = http.createServer((req, res) => {
   const base = `http://127.0.0.1:${server.address().port}`
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, headless: true })
   try {
-    const modes = ['renderer-retry', 'concurrent-preview-css', 'concurrent-editor-css', 'shared-preview', 'search-retry-keeps-draft', 'repeated-preview-failure', 'repeated-search-failure']
+    const modes = ['renderer-retry', 'editor-retry', 'concurrent-preview-css', 'concurrent-editor-css', 'shared-preview', 'search-retry-keeps-draft', 'repeated-preview-failure', 'repeated-search-failure']
     if (rendererDependency) modes.push('preview-dependency')
     for (const mode of modes) {
       if (process.env.TEST_MODE && process.env.TEST_MODE !== mode) continue
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' })
       await context.addInitScript(() => localStorage.setItem('homeLayoutDesktop', 'masonry'))
+      if (mode === 'editor-retry') await context.addInitScript(() => localStorage.setItem('addform_draft_v1', JSON.stringify({ content: '草稿保留到编辑器重试成功' })))
       const page = await context.newPage()
       page.setDefaultTimeout(15000)
       const row = { mode, requests: [], errors: [] }
@@ -85,7 +86,7 @@ const server = http.createServer((req, res) => {
         try {
           await page.goto(base)
           await page.locator('.page-loading-mask').waitFor({ state: 'hidden' })
-          const input = page.locator('.vditor-ir [contenteditable="true"]').first()
+          const input = page.locator('.ProseMirror[contenteditable="true"]').first()
           if (mode === 'repeated-search-failure') {
             await page.getByRole('button', { name: '写笔记', exact: true }).click()
             await input.fill('Draft survives repeated network failure')
@@ -149,6 +150,10 @@ const server = http.createServer((req, res) => {
         row.requests.push({ url: route.request().url(), blocked })
         return blocked ? route.abort('failed') : route.continue()
       })
+      if (mode === 'editor-retry') await page.route(matchesChunk(editor), route => {
+        row.requests.push({ url: route.request().url(), blocked })
+        return blocked ? route.abort('failed') : route.continue()
+      })
       if (mode.includes('css')) await page.route(url => url.pathname === `/_nuxt/${searchStyle}`, route => {
         row.requests.push({ url: route.request().url(), blocked })
         return blocked ? route.abort('failed') : route.continue()
@@ -170,14 +175,26 @@ const server = http.createServer((req, res) => {
       try {
         await page.goto(base, { waitUntil: 'domcontentloaded' })
         await page.locator('.page-loading-mask').waitFor({ state: 'hidden' })
-        if (rendererFault) {
+        if (mode === 'editor-retry') {
+          const draft = '草稿保留到编辑器重试成功'
+          await page.getByRole('button', { name: '写笔记', exact: true }).click()
+          const error = page.getByRole('alert').filter({ hasText: '编辑器加载失败' })
+          await error.waitFor()
+          assert(await page.getByRole('button', { name: '发布', exact: true }).isDisabled())
+          blocked = false
+          await error.getByRole('button', { name: '重试', exact: true }).click()
+          const input = page.locator('.ProseMirror[contenteditable="true"]')
+          await input.waitFor()
+          assert.equal((await input.innerText()).trim(), draft)
+          assert.deepEqual(row.requests.map(r => new URL(r.url).pathname), [`/_nuxt/${editor}`, `/_nuxt/__retry__/${editor}`])
+        } else if (rendererFault) {
           await page.waitForFunction(() => document.querySelectorAll('.markdown-load-error').length === 2)
           assert.deepEqual((await page.locator('.markdown-preview').allTextContents()).map(text => text.trim()).sort(),
             [1, 2].map(id => `# Retry note ${id}\n\nBody **content**`), 'both notes stay readable during the outage')
           if (mode === 'renderer-retry') {
             const writeNote = page.getByRole('button', { name: '写笔记', exact: true })
             await writeNote.click()
-            await page.locator('.vditor-ir [contenteditable="true"]').first().fill('Editor works while the reader is offline')
+            await page.locator('.ProseMirror[contenteditable="true"]').first().fill('Editor works while the reader is offline')
             await writeNote.click()
           }
           blocked = false
@@ -192,7 +209,7 @@ const server = http.createServer((req, res) => {
             'both notes share the recovered renderer')
         } else if (mode === 'search-retry-keeps-draft') {
           await page.getByRole('button', { name: '写笔记', exact: true }).click()
-          const input = page.locator('.vditor-ir [contenteditable="true"]').first()
+          const input = page.locator('.ProseMirror[contenteditable="true"]').first()
           await input.fill('Keep the existing draft through module recovery')
           await input.evaluate(element => { window.originalEditor = element })
           await page.locator('.floating-sidebar button[aria-label="搜索"]').click()
@@ -216,7 +233,7 @@ const server = http.createServer((req, res) => {
           await page.locator('.floating-sidebar button[aria-label="搜索"]').click()
           await page.getByRole('alert').filter({ hasText: '搜索加载失败' }).waitFor()
           release()
-          const unrelated = mode === 'concurrent-editor-css' ? '.vditor-ir [contenteditable="true"]' : '.markdown-preview h1'
+          const unrelated = mode === 'concurrent-editor-css' ? '.ProseMirror[contenteditable="true"]' : '.markdown-preview h1'
           await page.locator(unrelated).first().waitFor({ timeout: 5000 })
           assert.equal(await page.locator('.markdown-load-error').count(), 0, 'search CSS failure must not fail healthy Markdown')
           blocked = false
