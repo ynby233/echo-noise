@@ -16,13 +16,12 @@ const mocks = {
   '~/store/message': 'export const useMessageStore = () => ({ updateMessage: async () => {} })',
   '~/composables/useAdminCapabilities': 'export const useAdminCapabilities = () => ({ can: () => false })',
   '~/utils/note-music': 'export const NOTE_MUSIC_PLAYER_KEY = Symbol(); export const noteMusicPlaybackLocation = () => ({})',
-  '~/utils/vditor-preview': `export const loadVditorPreview = async () => ({ preview: async (root, content, options) => {
-    const key = root.closest('article').dataset.note;
-    window.parses[key] = (window.parses[key] || 0) + 1;
-    root.classList.add('vditor-reset');
-    root.innerHTML = content;
-    await options.after();
-  } })`,
+  '~/utils/markdown-renderer-loader': `export const loadMarkdownRenderer = async () => (content) => {
+    const index = window.fixture.notes.indexOf(content)
+    if (index < 0) throw new Error('Unexpected Markdown fixture content')
+    window.parses[index] = (window.parses[index] || 0) + 1
+    return content
+  }`,
   '~/utils/github-card': `export const enhanceGitHubCards = root => root.querySelector('[data-hold-github]')
     ? new Promise(resolve => { window.resolveGithub = resolve }) : Promise.resolve()`,
   '~/utils/rendered-task-list': 'export const createRenderedTaskListEnhancer = () => ({ mount() {}, update() {}, dispose() {} })',

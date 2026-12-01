@@ -1,0 +1,196 @@
+/* GitHub and GitHub Dark, from Vditor 3.10.9's bundled highlight.js themes
+ * (github.min.css and github-dark.min.css, GitHub / @Hirse, 2021-05-15).
+ * Mounted previews and expanded table dialogs can switch theme after render.
+ * A standalone block uses the theme recorded by the renderer.
+ */
+pre[data-code-theme="light"],
+.markdown-preview.theme-light pre[data-code-theme],
+.rendered-table-expand-overlay:not(.is-dark) pre[data-code-theme] {
+  --md-code-text: #24292e;
+  --md-code-background: #fff;
+  --md-code-keyword: #d73a49;
+  --md-code-title: #6f42c1;
+  --md-code-variable: #005cc5;
+  --md-code-string: #032f62;
+  --md-code-symbol: #e36209;
+  --md-code-comment: #6a737d;
+  --md-code-name: #22863a;
+  --md-code-section: #005cc5;
+  --md-code-bullet: #735c0f;
+  --md-code-addition: #22863a;
+  --md-code-addition-bg: #f0fff4;
+  --md-code-deletion: #b31d28;
+  --md-code-deletion-bg: #ffeef0;
+}
+
+pre[data-code-theme="dark"],
+.markdown-preview.theme-dark pre[data-code-theme],
+.rendered-table-expand-overlay.is-dark pre[data-code-theme] {
+  --md-code-text: #c9d1d9;
+  --md-code-background: #0d1117;
+  --md-code-keyword: #ff7b72;
+  --md-code-title: #d2a8ff;
+  --md-code-variable: #79c0ff;
+  --md-code-string: #a5d6ff;
+  --md-code-symbol: #ffa657;
+  --md-code-comment: #8b949e;
+  --md-code-name: #7ee787;
+  --md-code-section: #1f6feb;
+  --md-code-bullet: #f2cc60;
+  --md-code-addition: #aff5b4;
+  --md-code-addition-bg: #033a16;
+  --md-code-deletion: #ffdcd7;
+  --md-code-deletion-bg: #67060c;
+}
+
+pre[data-code-theme] {
+  position: relative;
+}
+
+pre[data-code-theme] > button.markdown-copy-code {
+  position: absolute;
+  z-index: 1;
+  top: 0.25em;
+  right: 0.5em;
+  padding: 0.2em 0.6em;
+  border: 1px solid var(--md-code-comment);
+  border-radius: 4px;
+  background: var(--md-code-background);
+  color: var(--md-code-text);
+  font: inherit;
+  font-size: 0.875em;
+  line-height: 1.5;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+
+pre[data-code-theme]:is(:hover, :focus-within) > button.markdown-copy-code {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+pre[data-code-theme] > button.markdown-copy-code:focus-visible {
+  outline: 2px solid var(--md-code-variable);
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  pre[data-code-theme] > button.markdown-copy-code {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+pre[data-code-theme] > code.hljs {
+  display: block;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 0.5em;
+  border-radius: 5px;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-family: mononoki, Consolas, "Liberation Mono", Menlo, Courier, monospace,
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol",
+    "Android Emoji", "EmojiSymbols";
+  font-size: 85%;
+  line-height: 1.6;
+  color: var(--md-code-text);
+  background: var(--md-code-background);
+}
+
+/* InfoFeedList sets an important foreground directly on every preview code. */
+.feed-summary-markdown .markdown-preview pre[data-code-theme] > code.hljs {
+  color: var(--md-code-text) !important;
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-doctag, .hljs-keyword, .hljs-template-tag,
+    .hljs-template-variable, .hljs-type, .hljs-variable.language_) {
+  color: var(--md-code-keyword);
+}
+
+pre[data-code-theme] > code.hljs .hljs-title {
+  color: var(--md-code-title);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta,
+    .hljs-number, .hljs-operator, .hljs-selector-attr, .hljs-selector-class,
+    .hljs-selector-id, .hljs-variable) {
+  color: var(--md-code-variable);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-regexp, .hljs-string) {
+  color: var(--md-code-string);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-built_in, .hljs-symbol) {
+  color: var(--md-code-symbol);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-code, .hljs-comment, .hljs-formula) {
+  color: var(--md-code-comment);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-name, .hljs-quote, .hljs-selector-pseudo, .hljs-selector-tag) {
+  color: var(--md-code-name);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-subst, .hljs-emphasis, .hljs-strong) {
+  color: var(--md-code-text);
+}
+
+pre[data-code-theme] > code.hljs .hljs-emphasis {
+  font-style: italic;
+}
+
+pre[data-code-theme] > code.hljs .hljs-section {
+  color: var(--md-code-section);
+}
+
+pre[data-code-theme] > code.hljs :is(.hljs-section, .hljs-strong) {
+  font-weight: 700;
+}
+
+pre[data-code-theme] > code.hljs .hljs-bullet {
+  color: var(--md-code-bullet);
+}
+
+pre[data-code-theme] > code.hljs .hljs-addition {
+  color: var(--md-code-addition);
+  background-color: var(--md-code-addition-bg);
+}
+
+pre[data-code-theme] > code.hljs .hljs-deletion {
+  color: var(--md-code-deletion);
+  background-color: var(--md-code-deletion-bg);
+}
+
+/* The renderer appends one empty span per source line, including blank lines. */
+pre[data-code-theme] > code.hljs.vditor-linenumber {
+  position: relative;
+  padding-left: 4em;
+}
+
+pre[data-code-theme] > code.hljs > .vditor-linenumber__rows {
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 3em;
+  pointer-events: none;
+  user-select: none;
+  counter-reset: markdown-code-line;
+}
+
+pre[data-code-theme] > code.hljs > .vditor-linenumber__rows > span {
+  display: block;
+  counter-increment: markdown-code-line;
+}
+
+pre[data-code-theme] > code.hljs > .vditor-linenumber__rows > span::before {
+  content: counter(markdown-code-line);
+  display: block;
+  padding-right: 1em;
+  text-align: right;
+  color: rgba(158, 150, 150, 0.38);
+}
